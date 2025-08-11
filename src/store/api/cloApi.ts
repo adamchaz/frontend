@@ -1,5 +1,6 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi, fetchBaseQuery, retry } from '@reduxjs/toolkit/query/react';
 import type { RootState } from '../index';
+import { authService } from '../../services/auth';
 
 // Define common types (will be expanded as we build more features)
 export interface User {
@@ -14,26 +15,97 @@ export interface User {
 
 export interface Portfolio {
   id: string;
-  name: string;
-  description: string;
-  totalAssets: number;
-  totalValue: number;
-  createdDate: string;
-  lastUpdated: string;
-  status: 'active' | 'inactive' | 'pending';
+  deal_name: string;
+  manager: string;
+  trustee: string;
+  effective_date: string;
+  stated_maturity: string;
+  revolving_period_end?: string;
+  reinvestment_period_end?: string;
+  deal_size: number;
+  currency: string;
+  status: 'effective' | 'inactive' | 'pending';
+  current_asset_count: number;
+  current_portfolio_balance: number;
+  days_to_maturity: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PortfolioSummary {
+  portfolio: Portfolio;
+  assets: Asset[];
+  waterfall_summary: WaterfallSummary;
+  risk_metrics: RiskMetrics;
+  compliance_status: ComplianceStatus;
+}
+
+export interface WaterfallSummary {
+  mag_version: string;
+  payment_date: string;
+  total_cash_available: number;
+  expenses: number;
+  interest_payments: number;
+  principal_payments: number;
+  excess_spread: number;
+  equity_distribution: number;
+}
+
+export interface RiskMetrics {
+  portfolio_value: number;
+  weighted_average_life: number;
+  average_rating: string;
+  concentration_metrics: Record<string, number>;
+  oc_ratios: Record<string, number>;
+  ic_ratios: Record<string, number>;
+}
+
+export interface ComplianceStatus {
+  oc_tests_passing: boolean;
+  ic_tests_passing: boolean;
+  concentration_tests_passing: boolean;
+  failed_tests: string[];
+  warnings: string[];
 }
 
 export interface Asset {
   id: string;
-  name: string;
   cusip: string;
-  rating: string;
-  industry: string;
-  country: string;
-  parAmount: number;
-  currentPrice: number;
-  maturityDate: string;
-  interestRate: number;
+  isin?: string;
+  asset_name: string;
+  asset_description?: string;
+  asset_type: string;
+  current_balance?: number;
+  original_balance?: number;
+  current_price?: number;
+  coupon_rate?: number;
+  maturity_date?: string;
+  final_maturity?: string;
+  current_rating: string;
+  rating?: string;
+  sector?: string;
+  industry?: string;
+  country?: string;
+  issuer: string;
+  days_to_maturity?: number;
+  yield_to_maturity?: number;
+  duration?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AssetCorrelation {
+  asset_id_1: string;
+  asset_id_2: string;
+  correlation: number;
+  last_updated: string;
+}
+
+export interface AssetStats {
+  total_assets: number;
+  by_type: Record<string, number>;
+  by_rating: Record<string, number>;
+  correlations_available: number;
 }
 
 export interface ApiResponse<T> {
@@ -48,34 +120,252 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-  token: string;
-  refreshToken: string;
+  access_token: string;
+  refresh_token?: string;
+  token_type: string;
+  expires_in: number;
   user: User;
 }
 
-// Create the main API slice
-export const cloApi = createApi({
-  reducerPath: 'cloApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/api/v1/',
+export interface WaterfallRequest {
+  deal_id: string;
+  payment_date: string;
+  mag_version?: string;
+  scenario_overrides?: Record<string, any>;
+}
+
+export interface WaterfallResult {
+  deal_id: string;
+  payment_date: string;
+  mag_version: string;
+  total_cash_available: number;
+  payment_details: WaterfallPayment[];
+  liabilities: LiabilityPayment[];
+  remaining_cash: number;
+  calculation_timestamp: string;
+}
+
+export interface WaterfallPayment {
+  step: number;
+  description: string;
+  amount: number;
+  cumulative_amount: number;
+}
+
+export interface LiabilityPayment {
+  liability_id: string;
+  liability_name: string;
+  interest_payment: number;
+  principal_payment: number;
+  remaining_balance: number;
+}
+
+export interface RiskAnalyticsRequest {
+  deal_id: string;
+  risk_type: 'var' | 'stress_test' | 'scenario_analysis';
+  confidence_level?: number;
+  time_horizon?: number;
+  scenario_parameters?: Record<string, any>;
+}
+
+export interface RiskAnalyticsResult {
+  deal_id: string;
+  risk_type: string;
+  var_95: number;
+  var_99: number;
+  expected_shortfall: number;
+  stress_test_results?: StressTestResult[];
+  calculation_timestamp: string;
+}
+
+export interface StressTestResult {
+  scenario_name: string;
+  portfolio_loss: number;
+  equity_loss: number;
+  rating_downgrades: number;
+}
+
+export interface SystemHealth {
+  status: string;
+  uptime: number;
+  active_users: number;
+  system_alerts: number;
+  database_status: string;
+  redis_status: string;
+  background_jobs: number;
+}
+
+export interface MonitoringMetrics {
+  api_response_times: Record<string, number>;
+  error_rates: Record<string, number>;
+  active_calculations: number;
+  memory_usage: number;
+  cpu_usage: number;
+}
+
+export interface UserCreateRequest {
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: 'admin' | 'manager' | 'analyst' | 'viewer';
+  password: string;
+}
+
+export interface UserUpdateRequest {
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  role?: 'admin' | 'manager' | 'analyst' | 'viewer';
+  isActive?: boolean;
+}
+
+export interface SystemAlert {
+  id: string;
+  type: 'error' | 'warning' | 'info';
+  title: string;
+  message: string;
+  timestamp: string;
+  acknowledged: boolean;
+  source: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  user_id: string;
+  user_email: string;
+  action: string;
+  resource: string;
+  details: Record<string, any>;
+  timestamp: string;
+  ip_address: string;
+}
+
+export interface SystemConfiguration {
+  id: string;
+  key: string;
+  value: any;
+  description: string;
+  category: string;
+  updated_by: string;
+  updated_at: string;
+}
+
+// Performance tracking interfaces
+export interface PerformanceData {
+  date: string;
+  portfolio_return: number;
+  benchmark_return: number;
+  cumulative_return: number;
+  daily_return: number;
+  volatility: number;
+}
+
+export interface PerformanceMetrics {
+  total_return: number;
+  annualized_return: number;
+  volatility: number;
+  sharpe_ratio: number;
+  max_drawdown: number;
+  beta: number;
+  alpha: number;
+  information_ratio: number;
+  tracking_error: number;
+}
+
+export interface BenchmarkData {
+  name: string;
+  return_1m: number;
+  return_3m: number;
+  return_6m: number;
+  return_1y: number;
+  return_3y: number;
+  volatility: number;
+  sharpe_ratio: number;
+}
+
+export interface PortfolioPerformanceHistory {
+  deal_id: string;
+  performance_data: PerformanceData[];
+  performance_metrics: PerformanceMetrics;
+  benchmark_comparison: BenchmarkData;
+}
+
+// Enhanced error handling types
+export interface ApiError {
+  status: number;
+  data: {
+    message?: string;
+    detail?: string;
+    error?: string;
+  };
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  total: number;
+  skip: number;
+  limit: number;
+  has_more: boolean;
+}
+
+// Enhanced base query with retry and error handling
+const baseQueryWithRetry = retry(
+  fetchBaseQuery({
+    baseUrl: process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1/',
     prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.tokens?.accessToken;
+      // Get token from Redux store first, fallback to authService
+      const reduxToken = (getState() as RootState).auth.tokens?.accessToken;
+      const serviceToken = authService.getAccessToken();
+      const token = reduxToken || serviceToken;
       
       if (token) {
         headers.set('authorization', `Bearer ${token}`);
       }
       
       headers.set('content-type', 'application/json');
+      headers.set('x-client-version', '1.0.0');
+      headers.set('x-requested-with', 'CLO-Frontend');
+      
       return headers;
     },
+    // Enhanced error handling
+    validateStatus: (response, result) => {
+      return response.status === 200 && !result.error;
+    },
   }),
+  {
+    maxRetries: 3 as any,
+    retryCondition: (error: any, args: any, { attempt }: any) => {
+      // Retry on network errors or 5xx server errors
+      if ('status' in error) {
+        const status = error.status as number;
+        return status >= 500 || status === 429; // Server errors or rate limiting
+      }
+      // Retry on network errors (fetch errors)
+      return error.name === 'TypeError' && attempt < 3;
+    },
+  }
+);
+
+// Create the main API slice
+export const cloApi = createApi({
+  reducerPath: 'cloApi',
+  baseQuery: baseQueryWithRetry,
   tagTypes: [
     'User',
     'Portfolio', 
     'Asset',
+    'Waterfall',
+    'Risk',
+    'Scenario',
     'Calculation',
     'SystemHealth',
-    'Report'
+    'Report',
+    'Correlation',
+    'Analytics',
+    'SystemAlert',
+    'AuditLog',
+    'SystemConfig'
   ],
   endpoints: (builder) => ({
     // Authentication endpoints
@@ -113,34 +403,495 @@ export const cloApi = createApi({
     }),
 
     // Asset endpoints
-    getAssets: builder.query<ApiResponse<Asset[]>, { portfolioId?: string; filters?: Record<string, any> }>({
-      query: ({ portfolioId, filters = {} }) => ({
-        url: portfolioId ? `portfolios/${portfolioId}/assets` : 'assets',
-        params: filters,
+    getAssets: builder.query<PaginatedResponse<Asset>, { 
+      skip?: number; 
+      limit?: number; 
+      asset_type?: string; 
+      rating?: string; 
+      sector?: string;
+      industry?: string;
+      deal_id?: string;
+      search?: string;
+    }>({
+      query: ({ skip = 0, limit = 100, asset_type, rating, sector, industry, deal_id, search }) => ({
+        url: 'assets',
+        params: { skip, limit, asset_type, rating, sector, industry, deal_id, search },
       }),
       providesTags: ['Asset'],
     }),
 
+    getAsset: builder.query<Asset, string>({
+      query: (assetId) => `assets/${assetId}`,
+      providesTags: (result, error, id) => [{ type: 'Asset', id }],
+    }),
+
+    getAssetCorrelations: builder.query<AssetCorrelation[], { assetId: string; limit?: number; threshold?: number }>({
+      query: ({ assetId, limit = 50, threshold }) => ({
+        url: `assets/${assetId}/correlations`,
+        params: { limit, threshold },
+      }),
+      providesTags: ['Correlation'],
+    }),
+
+    getAssetStats: builder.query<AssetStats, void>({
+      query: () => 'assets/stats/summary',
+      providesTags: ['Asset', 'Analytics'],
+    }),
+
+    // Portfolio endpoints
+    getPortfolioSummary: builder.query<PortfolioSummary, string>({
+      query: (dealId) => `portfolios/${dealId}/summary`,
+      providesTags: (result, error, id) => [{ type: 'Portfolio', id }, 'Asset', 'Analytics'],
+    }),
+
+    // Waterfall calculation endpoints
+    calculateWaterfall: builder.mutation<WaterfallResult, WaterfallRequest>({
+      query: (request) => ({
+        url: 'waterfall/calculate',
+        method: 'POST',
+        body: request,
+      }),
+      invalidatesTags: ['Calculation', 'Analytics'],
+    }),
+
+    getWaterfallHistory: builder.query<WaterfallResult[], { dealId: string; limit?: number }>({
+      query: ({ dealId, limit = 10 }) => ({
+        url: 'waterfall/history',
+        params: { deal_id: dealId, limit },
+      }),
+      providesTags: ['Calculation'],
+    }),
+
+    // Risk analytics endpoints
+    calculateRisk: builder.mutation<RiskAnalyticsResult, RiskAnalyticsRequest>({
+      query: (request) => ({
+        url: 'risk/calculate',
+        method: 'POST',
+        body: request,
+      }),
+      invalidatesTags: ['Risk', 'Analytics'],
+    }),
+
+    getRiskHistory: builder.query<RiskAnalyticsResult[], { dealId: string; riskType?: string; limit?: number }>({
+      query: ({ dealId, riskType, limit = 10 }) => ({
+        url: 'risk/history',
+        params: { deal_id: dealId, risk_type: riskType, limit },
+      }),
+      providesTags: ['Risk'],
+    }),
+
+    // Scenario management endpoints
+    getScenarios: builder.query<any[], { dealId?: string; scenarioType?: string }>({
+      query: ({ dealId, scenarioType }) => ({
+        url: 'scenarios',
+        params: { deal_id: dealId, scenario_type: scenarioType },
+      }),
+      providesTags: ['Scenario'],
+    }),
+
+    createScenario: builder.mutation<any, { name: string; description: string; parameters: Record<string, any> }>({
+      query: (scenario) => ({
+        url: 'scenarios',
+        method: 'POST',
+        body: scenario,
+      }),
+      invalidatesTags: ['Scenario'],
+    }),
+
+    // Monitoring endpoints
+    getMonitoringMetrics: builder.query<MonitoringMetrics, void>({
+      query: () => 'monitoring/metrics',
+      providesTags: ['SystemHealth'],
+    }),
+
     // System health endpoint
-    getSystemHealth: builder.query<ApiResponse<{
-      status: string;
-      uptime: number;
-      activeUsers: number;
-      systemAlerts: number;
-    }>, void>({
+    getSystemHealth: builder.query<SystemHealth, void>({
       query: () => 'monitoring/health',
       providesTags: ['SystemHealth'],
+    }),
+
+    // User management endpoints (Admin only)
+    getUsers: builder.query<PaginatedResponse<User>, { skip?: number; limit?: number; search?: string; role?: string; isActive?: boolean }>({
+      query: ({ skip = 0, limit = 50, search, role, isActive }) => ({
+        url: 'admin/users',
+        params: { skip, limit, search, role, is_active: isActive },
+      }),
+      providesTags: ['User'],
+    }),
+
+    createUser: builder.mutation<ApiResponse<User>, UserCreateRequest>({
+      query: (userData) => ({
+        url: 'admin/users',
+        method: 'POST',
+        body: userData,
+      }),
+      invalidatesTags: ['User'],
+    }),
+
+    updateUser: builder.mutation<ApiResponse<User>, { userId: string; data: UserUpdateRequest }>({
+      query: ({ userId, data }) => ({
+        url: `admin/users/${userId}`,
+        method: 'PUT',
+        body: data,
+      }),
+      invalidatesTags: ['User'],
+    }),
+
+    deleteUser: builder.mutation<ApiResponse<void>, string>({
+      query: (userId) => ({
+        url: `admin/users/${userId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['User'],
+    }),
+
+    // System alerts endpoints (Admin only)
+    getSystemAlerts: builder.query<PaginatedResponse<SystemAlert>, { skip?: number; limit?: number; type?: string; acknowledged?: boolean }>({
+      query: ({ skip = 0, limit = 50, type, acknowledged }) => ({
+        url: 'admin/alerts',
+        params: { skip, limit, type, acknowledged },
+      }),
+      providesTags: ['SystemAlert'],
+    }),
+
+    acknowledgeAlert: builder.mutation<ApiResponse<SystemAlert>, string>({
+      query: (alertId) => ({
+        url: `admin/alerts/${alertId}/acknowledge`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['SystemAlert'],
+    }),
+
+    dismissAlert: builder.mutation<ApiResponse<void>, string>({
+      query: (alertId) => ({
+        url: `admin/alerts/${alertId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['SystemAlert'],
+    }),
+
+    // Audit log endpoints (Admin only)
+    getAuditLogs: builder.query<PaginatedResponse<AuditLogEntry>, { skip?: number; limit?: number; userId?: string; action?: string; resource?: string; startDate?: string; endDate?: string }>({
+      query: ({ skip = 0, limit = 100, userId, action, resource, startDate, endDate }) => ({
+        url: 'admin/audit-logs',
+        params: { skip, limit, user_id: userId, action, resource, start_date: startDate, end_date: endDate },
+      }),
+      providesTags: ['AuditLog'],
+    }),
+
+    exportAuditLogs: builder.mutation<any, { startDate: string; endDate: string; format?: 'csv' | 'xlsx' }>({
+      query: ({ startDate, endDate, format = 'csv' }) => ({
+        url: 'admin/audit-logs/export',
+        method: 'POST',
+        body: { start_date: startDate, end_date: endDate, format },
+      }),
+    }),
+
+    // System configuration endpoints (Admin only)
+    getSystemConfigurations: builder.query<PaginatedResponse<SystemConfiguration>, { skip?: number; limit?: number; category?: string }>({
+      query: ({ skip = 0, limit = 100, category }) => ({
+        url: 'admin/config',
+        params: { skip, limit, category },
+      }),
+      providesTags: ['SystemConfig'],
+    }),
+
+    updateSystemConfiguration: builder.mutation<ApiResponse<SystemConfiguration>, { configId: string; value: any }>({
+      query: ({ configId, value }) => ({
+        url: `admin/config/${configId}`,
+        method: 'PUT',
+        body: { value },
+      }),
+      invalidatesTags: ['SystemConfig'],
+    }),
+
+    // System statistics endpoints (Admin only)
+    getSystemStatistics: builder.query<{
+      totalUsers: number;
+      activeUsers: number;
+      totalPortfolios: number;
+      totalAssets: number;
+      calculationsToday: number;
+      systemUptime: number;
+      diskUsage: number;
+      memoryUsage: number;
+      cpuUsage: number;
+    }, void>({
+      query: () => 'admin/statistics',
+      providesTags: ['SystemHealth'],
+    }),
+
+    getUserActivityReport: builder.query<{
+      date: string;
+      activeUsers: number;
+      newUsers: number;
+      loginAttempts: number;
+      failedLogins: number;
+    }[], { days?: number }>({
+      query: ({ days = 30 }) => ({
+        url: 'admin/reports/user-activity',
+        params: { days },
+      }),
+      providesTags: ['AuditLog'],
+    }),
+
+    // Performance tracking endpoints
+    getPerformanceHistory: builder.query<PortfolioPerformanceHistory, { 
+      dealId: string; 
+      period?: string; 
+      benchmark?: string;
+    }>({
+      query: ({ dealId, period = '1Y', benchmark = 'market' }) => ({
+        url: `portfolios/${dealId}/performance`,
+        params: { period, benchmark },
+      }),
+      providesTags: (result, error, { dealId }) => [
+        { type: 'Portfolio', id: dealId },
+        'Analytics'
+      ],
+    }),
+
+    getPortfolioMetrics: builder.query<PerformanceMetrics, { 
+      dealId: string; 
+      period?: string;
+    }>({
+      query: ({ dealId, period = '1Y' }) => ({
+        url: `portfolios/${dealId}/metrics`,
+        params: { period },
+      }),
+      providesTags: (result, error, { dealId }) => [
+        { type: 'Portfolio', id: dealId },
+        'Analytics'
+      ],
+    }),
+
+    getBenchmarkData: builder.query<BenchmarkData[], { benchmarkType?: string }>({
+      query: ({ benchmarkType }) => ({
+        url: 'benchmarks',
+        params: { type: benchmarkType },
+      }),
+      providesTags: ['Analytics'],
+    }),
+
+    // Portfolio asset management endpoints
+    addAssetToPortfolio: builder.mutation<ApiResponse<void>, { 
+      portfolioId: string; 
+      assetId: string; 
+      allocation?: number;
+    }>({
+      query: ({ portfolioId, assetId, allocation }) => ({
+        url: `portfolios/${portfolioId}/assets`,
+        method: 'POST',
+        body: { asset_id: assetId, allocation },
+      }),
+      invalidatesTags: ['Portfolio', 'Asset'],
+    }),
+
+    removeAssetFromPortfolio: builder.mutation<ApiResponse<void>, { 
+      portfolioId: string; 
+      assetId: string;
+    }>({
+      query: ({ portfolioId, assetId }) => ({
+        url: `portfolios/${portfolioId}/assets/${assetId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Portfolio', 'Asset'],
+    }),
+
+    updateAssetAllocation: builder.mutation<ApiResponse<void>, { 
+      portfolioId: string; 
+      assetId: string;
+      allocation: number;
+    }>({
+      query: ({ portfolioId, assetId, allocation }) => ({
+        url: `portfolios/${portfolioId}/assets/${assetId}`,
+        method: 'PUT',
+        body: { allocation },
+      }),
+      invalidatesTags: ['Portfolio', 'Asset'],
+    }),
+
+    // Portfolio creation and management
+    createPortfolio: builder.mutation<ApiResponse<Portfolio>, {
+      deal_name: string;
+      manager: string;
+      trustee: string;
+      effective_date: string;
+      stated_maturity: string;
+      deal_size: number;
+      currency: string;
+      revolving_period_end?: string;
+      reinvestment_period_end?: string;
+    }>({
+      query: (portfolioData) => ({
+        url: 'portfolios',
+        method: 'POST',
+        body: portfolioData,
+      }),
+      invalidatesTags: ['Portfolio'],
+    }),
+
+    updatePortfolio: builder.mutation<ApiResponse<Portfolio>, {
+      portfolioId: string;
+      data: Partial<Portfolio>;
+    }>({
+      query: ({ portfolioId, data }) => ({
+        url: `portfolios/${portfolioId}`,
+        method: 'PUT',
+        body: data,
+      }),
+      invalidatesTags: ['Portfolio'],
+    }),
+
+    deletePortfolio: builder.mutation<ApiResponse<void>, string>({
+      query: (portfolioId) => ({
+        url: `portfolios/${portfolioId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Portfolio'],
+    }),
+
+    // Enhanced asset operations
+    bulkUpdateAssets: builder.mutation<ApiResponse<void>, {
+      portfolioId: string;
+      operations: Array<{
+        assetId: string;
+        operation: 'add' | 'remove' | 'update';
+        data?: any;
+      }>;
+    }>({
+      query: ({ portfolioId, operations }) => ({
+        url: `portfolios/${portfolioId}/assets/bulk`,
+        method: 'POST',
+        body: { operations },
+      }),
+      invalidatesTags: ['Portfolio', 'Asset'],
+    }),
+
+    exportPortfolioAssets: builder.mutation<any, {
+      portfolioId: string;
+      format?: 'csv' | 'xlsx';
+      filters?: Record<string, any>;
+    }>({
+      query: ({ portfolioId, format = 'csv', filters }) => ({
+        url: `portfolios/${portfolioId}/assets/export`,
+        method: 'POST',
+        body: { format, filters },
+      }),
+    }),
+
+    exportPerformanceReport: builder.mutation<any, {
+      portfolioId: string;
+      period: string;
+      format?: 'pdf' | 'xlsx';
+    }>({
+      query: ({ portfolioId, period, format = 'pdf' }) => ({
+        url: `portfolios/${portfolioId}/performance/export`,
+        method: 'POST',
+        body: { period, format },
+      }),
     }),
   }),
 });
 
 // Export hooks for use in components
 export const {
+  // Authentication hooks
   useLoginMutation,
   useLogoutMutation,
   useGetCurrentUserQuery,
+  
+  // Portfolio hooks
   useGetPortfoliosQuery,
   useGetPortfolioQuery,
+  useGetPortfolioSummaryQuery,
+  
+  // Asset hooks
   useGetAssetsQuery,
+  useGetAssetQuery,
+  useGetAssetCorrelationsQuery,
+  useGetAssetStatsQuery,
+  
+  // Waterfall calculation hooks
+  useCalculateWaterfallMutation,
+  useGetWaterfallHistoryQuery,
+  
+  // Risk analytics hooks
+  useCalculateRiskMutation,
+  useGetRiskHistoryQuery,
+  
+  // Scenario hooks
+  useGetScenariosQuery,
+  useCreateScenarioMutation,
+  
+  // Monitoring hooks
   useGetSystemHealthQuery,
+  useGetMonitoringMetricsQuery,
+  
+  // Admin user management hooks
+  useGetUsersQuery,
+  useCreateUserMutation,
+  useUpdateUserMutation,
+  useDeleteUserMutation,
+  
+  // Admin system alerts hooks
+  useGetSystemAlertsQuery,
+  useAcknowledgeAlertMutation,
+  useDismissAlertMutation,
+  
+  // Admin audit log hooks
+  useGetAuditLogsQuery,
+  useExportAuditLogsMutation,
+  
+  // Admin system configuration hooks
+  useGetSystemConfigurationsQuery,
+  useUpdateSystemConfigurationMutation,
+  
+  // Admin statistics and reporting hooks
+  useGetSystemStatisticsQuery,
+  useGetUserActivityReportQuery,
+  
+  // Performance tracking hooks
+  useGetPerformanceHistoryQuery,
+  useGetPortfolioMetricsQuery,
+  useGetBenchmarkDataQuery,
+  
+  // Portfolio management hooks
+  useCreatePortfolioMutation,
+  useUpdatePortfolioMutation,
+  useDeletePortfolioMutation,
+  
+  // Portfolio asset management hooks
+  useAddAssetToPortfolioMutation,
+  useRemoveAssetFromPortfolioMutation,
+  useUpdateAssetAllocationMutation,
+  useBulkUpdateAssetsMutation,
+  
+  // Export hooks
+  useExportPortfolioAssetsMutation,
+  useExportPerformanceReportMutation,
 } = cloApi;
+
+// Selector helpers for complex data transformations
+export const selectPortfolioById = (portfolioId: string) => (state: any) =>
+  cloApi.endpoints.getPortfolio.select(portfolioId)(state);
+
+export const selectAssetById = (assetId: string) => (state: any) =>
+  cloApi.endpoints.getAsset.select(assetId)(state);
+
+// Cache utilities
+export const invalidatePortfolioCache = (dispatch: any, portfolioId?: string) => {
+  if (portfolioId) {
+    dispatch(cloApi.util.invalidateTags([{ type: 'Portfolio', id: portfolioId }]));
+  } else {
+    dispatch(cloApi.util.invalidateTags(['Portfolio']));
+  }
+};
+
+export const invalidateAssetCache = (dispatch: any) => {
+  dispatch(cloApi.util.invalidateTags(['Asset', 'Correlation', 'Analytics']));
+};
+
+export const invalidateCalculationCache = (dispatch: any) => {
+  dispatch(cloApi.util.invalidateTags(['Calculation', 'Risk', 'Analytics']));
+};

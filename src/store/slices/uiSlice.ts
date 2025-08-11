@@ -11,7 +11,7 @@ interface Notification {
   autoHideDuration?: number;
 }
 
-interface UIState {
+export interface UIState {
   theme: ThemeMode;
   sidebarOpen: boolean;
   notifications: Notification[];

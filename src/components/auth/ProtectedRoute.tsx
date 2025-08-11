@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Box, Typography, Paper, Button } from '@mui/material';
-import { Lock, Warning } from '@mui/icons-material';
+import { Lock } from '@mui/icons-material';
 import { useAppSelector } from '../../hooks/reduxHooks';
 import { UserRoleType, ProtectedRouteProps } from '../../types/auth';
 import { authService } from '../../services/auth';

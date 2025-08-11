@@ -8,12 +8,17 @@ import {
 import { useAppSelector } from '../hooks/reduxHooks';
 import { selectIsAuthenticated, selectCurrentUser } from '../store/slices/authSlice';
 import LoginPage from '../pages/LoginPage';
-// import ProtectedRoute from '../components/auth/ProtectedRoute'; // Will be used in future tasks
-
-// Temporary placeholder components - will be replaced in later tasks
-
-// Layout component (will be implemented in Task 3)
+import ProtectedRoute from '../components/auth/ProtectedRoute';
 import AppLayout from '../components/common/Layout/AppLayout';
+import Dashboard from '../pages/Dashboard';
+import Portfolios from '../pages/Portfolios';
+import SystemAdminDashboard from '../pages/SystemAdminDashboard';
+import UserManagement from '../pages/UserManagement';
+import PortfolioManagerDashboard from '../pages/PortfolioManagerDashboard';
+import PortfolioList from '../components/portfolio/PortfolioList';
+import AssetManagement from '../components/portfolio/AssetManagement';
+import RiskDashboard from '../components/portfolio/RiskDashboard';
+import PerformanceTracker from '../components/portfolio/PerformanceTracker';
 
 // Legacy ProtectedRoute wrapper for existing route configuration
 // This will be replaced in future tasks with the new ProtectedRoute component
@@ -67,12 +72,16 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 // Role-based route configurations
 const getRoleBasedDefaultRoute = (role: string): string => {
   switch (role) {
+    case 'system_admin':
+      return '/monitoring';
     case 'admin':
       return '/monitoring';
     case 'manager':
+    case 'portfolio_manager':
       return '/portfolios';
     case 'analyst':
-      return '/assets';
+    case 'financial_analyst':
+      return '/analytics';
     case 'viewer':
       return '/reports';
     default:
@@ -91,6 +100,50 @@ const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
 const UnauthorizedPage = () => (
   <PlaceholderPage title="Access Denied" />
 );
+
+// Smart Dashboard Component - shows appropriate dashboard based on user role
+const SmartDashboard: React.FC = () => {
+  const currentUser = useAppSelector(selectCurrentUser);
+  
+  if (!currentUser) {
+    return <Dashboard />;
+  }
+  
+  const userRole = currentUser.roles?.[0]?.name;
+  
+  switch (userRole) {
+    case 'system_admin':
+    case 'admin':
+      return <SystemAdminDashboard />;
+    case 'portfolio_manager':
+    case 'manager':
+      return <PortfolioManagerDashboard />;
+    case 'financial_analyst':
+    case 'analyst':
+      return <Dashboard />; // TODO: Replace with FinancialAnalystDashboard in Task 8
+    case 'viewer':
+      return <Dashboard />; // TODO: Replace with ViewerDashboard in Task 9
+    default:
+      return <Dashboard />;
+  }
+};
+
+// Portfolio management page wrappers
+const PortfolioListPage: React.FC = () => {
+  return <PortfolioList />;
+};
+
+const AssetManagementPage: React.FC = () => {
+  return <AssetManagement />;
+};
+
+const RiskDashboardPage: React.FC = () => {
+  return <RiskDashboard />;
+};
+
+const PerformanceTrackerPage: React.FC = () => {
+  return <PerformanceTracker />;
+};
 
 // Router configuration
 const router = createBrowserRouter([
@@ -122,63 +175,179 @@ const router = createBrowserRouter([
       },
       {
         path: 'dashboard',
-        element: <PlaceholderPage title="Dashboard" />,
+        element: <SmartDashboard />,
       },
       {
         path: 'portfolios',
-        element: (
-          <LegacyProtectedRoute requiredRoles={['admin', 'manager', 'analyst']}>
-            <PlaceholderPage title="Portfolios" />
-          </LegacyProtectedRoute>
-        ),
-      },
-      {
-        path: 'portfolios/:id',
-        element: (
-          <LegacyProtectedRoute requiredRoles={['admin', 'manager', 'analyst']}>
-            <PlaceholderPage title="Portfolio Detail" />
-          </LegacyProtectedRoute>
-        ),
+        children: [
+          {
+            index: true,
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst', 'viewer']}>
+                <Portfolios />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'list',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst', 'viewer']}>
+                <PortfolioListPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'details/:portfolioId',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst', 'viewer']}>
+                <PlaceholderPage title="Portfolio Details" />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'risk',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <RiskDashboardPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'performance',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <PerformanceTrackerPage />
+              </ProtectedRoute>
+            ),
+          },
+        ],
       },
       {
         path: 'assets',
-        element: (
-          <LegacyProtectedRoute requiredRoles={['admin', 'manager', 'analyst']}>
-            <PlaceholderPage title="Assets" />
-          </LegacyProtectedRoute>
-        ),
+        children: [
+          {
+            index: true,
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <AssetManagementPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'portfolio/:portfolioId',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <AssetManagementPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'analysis',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <PlaceholderPage title="Asset Analysis" />
+              </ProtectedRoute>
+            ),
+          },
+        ],
       },
       {
-        path: 'calculations',
-        element: (
-          <LegacyProtectedRoute requiredRoles={['admin', 'manager', 'analyst']}>
-            <PlaceholderPage title="Calculations" />
-          </LegacyProtectedRoute>
-        ),
+        path: 'analytics',
+        children: [
+          {
+            index: true,
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <PlaceholderPage title="Risk Analytics" />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'risk',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <RiskDashboardPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'scenarios',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <PlaceholderPage title="Scenario Modeling" />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'correlation',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <PlaceholderPage title="Correlation Analysis" />
+              </ProtectedRoute>
+            ),
+          },
+        ],
       },
       {
-        path: 'risk-analytics',
+        path: 'waterfall',
         element: (
-          <LegacyProtectedRoute requiredRoles={['admin', 'manager', 'analyst']}>
-            <PlaceholderPage title="Risk Analytics" />
-          </LegacyProtectedRoute>
+          <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+            <PlaceholderPage title="Waterfall Analysis" />
+          </ProtectedRoute>
         ),
       },
       {
         path: 'reports',
-        element: <PlaceholderPage title="Reports" />,
+        children: [
+          {
+            index: true,
+            element: <PlaceholderPage title="Reports" />,
+          },
+          {
+            path: 'builder',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <PlaceholderPage title="Report Builder" />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'gallery',
+            element: <PlaceholderPage title="Report Gallery" />,
+          },
+        ],
+      },
+      {
+        path: 'users',
+        element: (
+          <ProtectedRoute requiredRoles={['system_admin']}>
+            <UserManagement />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'monitoring',
         element: (
-          <LegacyProtectedRoute requiredRoles={['admin']}>
-            <PlaceholderPage title="System Monitoring" />
-          </LegacyProtectedRoute>
+          <ProtectedRoute requiredRoles={['system_admin']}>
+            <SystemAdminDashboard />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'security',
+        element: (
+          <ProtectedRoute requiredRoles={['system_admin']}>
+            <PlaceholderPage title="Security Center" />
+          </ProtectedRoute>
         ),
       },
       {
         path: 'settings',
-        element: <PlaceholderPage title="Settings" />,
+        element: (
+          <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager']}>
+            <PlaceholderPage title="Settings" />
+          </ProtectedRoute>
+        ),
       },
     ],
   },

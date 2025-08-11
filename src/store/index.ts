@@ -3,6 +3,7 @@ import { setupListeners } from '@reduxjs/toolkit/query';
 import { cloApi } from './api/cloApi';
 import authReducer from './slices/authSlice';
 import uiReducer from './slices/uiSlice';
+import { optimisticUpdatesMiddleware } from './middleware/optimisticUpdates';
 
 export const store = configureStore({
   reducer: {
@@ -18,7 +19,9 @@ export const store = configureStore({
       serializableCheck: {
         ignoredActions: ['persist/PERSIST', 'persist/REHYDRATE'],
       },
-    }).concat(cloApi.middleware),
+    })
+    .concat(cloApi.middleware)
+    .prepend(optimisticUpdatesMiddleware.middleware),
   devTools: process.env.NODE_ENV !== 'production',
 });
 

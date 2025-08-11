@@ -3,7 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { useAuth } from './useAuth';
-import authReducer from '../store/slices/authSlice';
+import authReducer, { AuthState } from '../store/slices/authSlice';
 import { AuthUser, UserRole } from '../types/auth';
 
 // Mock the auth service
@@ -27,7 +27,7 @@ jest.mock('../services/auth', () => ({
 // Get reference to the mocked auth service after the mock
 const { authService: mockAuthService } = require('../services/auth');
 
-const createMockStore = (initialState = {}) => {
+const createMockStore = (initialState: Partial<AuthState> = {}) => {
   return configureStore({
     reducer: {
       auth: authReducer,
@@ -40,7 +40,7 @@ const createMockStore = (initialState = {}) => {
         isLoading: false,
         error: null,
         ...initialState,
-      },
+      } as AuthState,
     },
   });
 };

@@ -9,6 +9,7 @@
     "@mui/material": "^7.3.1",
     "@mui/x-charts": "^8.10.0",
     "@mui/x-data-grid": "^8.10.0",
+    "@mui/x-date-pickers": "^8.10.0",
     "@reduxjs/toolkit": "^2.8.2",
     "@tanstack/react-query": "^5.84.2",
     "@testing-library/dom": "^10.4.1",
@@ -83,11 +84,12 @@
   "devDependencies": {
     "@types/node": "^24.2.1",
     "eslint-config-prettier": "^10.1.8",
+    "msw": "^2.10.4",
     "prettier": "^3.6.2"
   },
   "jest": {
     "transformIgnorePatterns": [
-      "node_modules/(?!(@reduxjs/toolkit|@standard-schema))"
+      "node_modules/(?!(@reduxjs/toolkit|@standard-schema|date-fns|@mui/x-date-pickers|react-router|react-router-dom))"
     ]
   }
 }

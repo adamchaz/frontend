@@ -20,16 +20,6 @@ const createMockStore = (initialState = {}) => {
     reducer: {
       auth: authReducer,
     },
-    preloadedState: {
-      auth: {
-        user: null,
-        tokens: null,
-        isAuthenticated: false,
-        isLoading: false,
-        error: null,
-        ...initialState,
-      },
-    },
   });
 };
 
