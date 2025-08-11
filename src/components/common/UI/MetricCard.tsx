@@ -22,7 +22,6 @@ import {
   Warning,
   Error,
   CheckCircle,
-  MoreVert,
   ArrowUpward,
   ArrowDownward,
 } from '@mui/icons-material';
@@ -46,12 +45,12 @@ export interface MetricCardProps {
   unit?: string;
   prefix?: string;
   status?: MetricStatus;
-  trend?: MetricTrend;
+  trend?: MetricTrend | { value: number; isPositive: boolean; period: string };
   trendValue?: number;
   trendLabel?: string;
   progress?: number; // 0-100 for progress bar
   target?: number;
-  icon?: React.ComponentType;
+  icon?: React.ReactNode;
   color?: string;
   loading?: boolean;
   error?: boolean;
@@ -176,8 +175,14 @@ const MetricCard: React.FC<MetricCardProps> = ({
   
   const statusColor = color || getStatusColor(status, theme);
   const StatusIcon = getStatusIcon(status);
-  const TrendIcon = trend ? getTrendIcon(trend) : null;
-  const trendColor = trend ? getTrendColor(trend, theme) : theme.palette.text.secondary;
+  
+  // Handle trend - can be simple enum or complex object
+  const trendType: MetricTrend | null = typeof trend === 'object' && trend !== null 
+    ? (trend.isPositive ? 'up' : 'down')
+    : trend as MetricTrend || null;
+  
+  const TrendIcon = trendType ? getTrendIcon(trendType) : null;
+  const trendColor = trendType ? getTrendColor(trendType, theme) : theme.palette.text.secondary;
   
   const isClickable = Boolean(onClick);
   const hasError = error || status === 'error';
@@ -303,7 +308,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
                     height: config.iconSize,
                   }}
                 >
-                  <IconComponent />
+                  {IconComponent}
                 </Avatar>
               ) : StatusIcon ? (
                 <StatusIcon sx={{ color: statusColor, fontSize: config.iconSize * 0.8 }} />

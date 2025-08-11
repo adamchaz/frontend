@@ -15,10 +15,17 @@ import Portfolios from '../pages/Portfolios';
 import SystemAdminDashboard from '../pages/SystemAdminDashboard';
 import UserManagement from '../pages/UserManagement';
 import PortfolioManagerDashboard from '../pages/PortfolioManagerDashboard';
+import FinancialAnalystDashboard from '../pages/FinancialAnalystDashboard';
 import PortfolioList from '../components/portfolio/PortfolioList';
 import AssetManagement from '../components/portfolio/AssetManagement';
 import RiskDashboard from '../components/portfolio/RiskDashboard';
 import PerformanceTracker from '../components/portfolio/PerformanceTracker';
+import { 
+  WaterfallAnalysis,
+  ScenarioModeling,
+  CorrelationAnalysis,
+  CLOStructuring,
+} from '../components/analytics';
 
 // Legacy ProtectedRoute wrapper for existing route configuration
 // This will be replaced in future tasks with the new ProtectedRoute component
@@ -120,7 +127,7 @@ const SmartDashboard: React.FC = () => {
       return <PortfolioManagerDashboard />;
     case 'financial_analyst':
     case 'analyst':
-      return <Dashboard />; // TODO: Replace with FinancialAnalystDashboard in Task 8
+      return <FinancialAnalystDashboard />;
     case 'viewer':
       return <Dashboard />; // TODO: Replace with ViewerDashboard in Task 9
     default:
@@ -258,7 +265,7 @@ const router = createBrowserRouter([
             index: true,
             element: (
               <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
-                <PlaceholderPage title="Risk Analytics" />
+                <RiskDashboardPage />
               </ProtectedRoute>
             ),
           },
@@ -274,7 +281,7 @@ const router = createBrowserRouter([
             path: 'scenarios',
             element: (
               <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
-                <PlaceholderPage title="Scenario Modeling" />
+                <ScenarioModeling />
               </ProtectedRoute>
             ),
           },
@@ -282,7 +289,15 @@ const router = createBrowserRouter([
             path: 'correlation',
             element: (
               <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
-                <PlaceholderPage title="Correlation Analysis" />
+                <CorrelationAnalysis />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'structuring',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <CLOStructuring />
               </ProtectedRoute>
             ),
           },
@@ -292,7 +307,7 @@ const router = createBrowserRouter([
         path: 'waterfall',
         element: (
           <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
-            <PlaceholderPage title="Waterfall Analysis" />
+            <WaterfallAnalysis />
           </ProtectedRoute>
         ),
       },

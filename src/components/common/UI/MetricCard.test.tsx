@@ -254,7 +254,7 @@ describe('MetricCard Component', () => {
   });
 
   test('handles custom icon', () => {
-    const CustomIcon = () => <span data-testid="custom-icon">🎯</span>;
+    const CustomIcon = <span data-testid="custom-icon">🎯</span>;
     
     renderWithTheme(
       <MetricCard

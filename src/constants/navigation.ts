@@ -127,6 +127,13 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
         icon: PieChart,
         roles: ['system_admin', 'portfolio_manager', 'financial_analyst'],
       },
+      {
+        id: 'clo-structuring',
+        label: 'CLO Structuring',
+        path: '/analytics/structuring',
+        icon: Assessment,
+        roles: ['system_admin', 'portfolio_manager', 'financial_analyst'],
+      },
     ],
   },
   {

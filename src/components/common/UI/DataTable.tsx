@@ -25,15 +25,10 @@ import {
   useTheme,
 } from '@mui/material';
 import {
-  FilterList,
   Search,
-  MoreVert,
-  Visibility,
-  Edit,
-  Delete,
-  GetApp,
   TrendingUp,
   TrendingDown,
+  MoreVert,
 } from '@mui/icons-material';
 
 export interface DataTableColumn<T = any> {
@@ -100,13 +95,13 @@ const DataTable = <T extends Record<string, any>>({
   loading = false,
   selectable = false,
   searchable = true,
-  filterable = false,
-  exportable = false,
+  // filterable = false,
+  // exportable = false,
   actions = [],
   rowActions = [],
   onRowClick,
   onSelectionChange,
-  onExport,
+  // onExport,
   sortBy,
   sortOrder = 'asc',
   searchPlaceholder = 'Search...',

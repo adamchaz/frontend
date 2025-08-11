@@ -365,7 +365,13 @@ export const cloApi = createApi({
     'Analytics',
     'SystemAlert',
     'AuditLog',
-    'SystemConfig'
+    'SystemConfig',
+    'WaterfallAnalysis',
+    'ScenarioModeling',
+    'CorrelationAnalysis',
+    'CLOStructuring',
+    'RiskAnalytics',
+    'ModelValidation'
   ],
   endpoints: (builder) => ({
     // Authentication endpoints
@@ -791,6 +797,265 @@ export const cloApi = createApi({
         body: { period, format },
       }),
     }),
+
+    // === FINANCIAL ANALYST ENDPOINTS ===
+    
+    // Waterfall Analysis
+    getWaterfallAnalysis: builder.query<any, {
+      portfolioId: string;
+      waterfallVersion?: string;
+      paymentDate?: string;
+    }>({
+      query: ({ portfolioId, waterfallVersion, paymentDate }) => ({
+        url: `analytics/waterfall/${portfolioId}`,
+        params: { waterfallVersion, paymentDate },
+      }),
+      providesTags: ['WaterfallAnalysis'],
+    }),
+
+    runWaterfallCalculation: builder.mutation<any, {
+      portfolioId: string;
+      waterfallVersion: string;
+      paymentDate: string;
+      assumptions?: Record<string, any>;
+    }>({
+      query: (params) => ({
+        url: 'analytics/waterfall/calculate',
+        method: 'POST',
+        body: params,
+      }),
+      invalidatesTags: ['WaterfallAnalysis'],
+    }),
+
+    getWaterfallScenarios: builder.query<any[], { portfolioId: string }>({
+      query: ({ portfolioId }) => ({
+        url: `analytics/waterfall/${portfolioId}/scenarios`,
+      }),
+      providesTags: ['WaterfallAnalysis'],
+    }),
+
+    // Scenario Modeling
+    getScenarioAnalysis: builder.query<any[], { portfolioId: string }>({
+      query: ({ portfolioId }) => ({
+        url: `analytics/scenarios/${portfolioId}`,
+      }),
+      providesTags: ['ScenarioModeling'],
+    }),
+
+    runMonteCarloSimulation: builder.mutation<any, {
+      portfolioId: string;
+      iterations: number;
+      timeHorizon: number;
+      confidenceLevel: number;
+      parameters: Record<string, any>;
+    }>({
+      query: (params) => ({
+        url: 'analytics/scenarios/montecarlo',
+        method: 'POST',
+        body: params,
+      }),
+      invalidatesTags: ['ScenarioModeling'],
+    }),
+
+    runStressTest: builder.mutation<any, {
+      portfolioId: string;
+      stressScenario: string;
+      parameters: Record<string, any>;
+    }>({
+      query: (params) => ({
+        url: 'analytics/scenarios/stress-test',
+        method: 'POST',
+        body: params,
+      }),
+      invalidatesTags: ['ScenarioModeling'],
+    }),
+
+    saveScenarioConfig: builder.mutation<any, {
+      name: string;
+      description: string;
+      portfolioId: string;
+      config: Record<string, any>;
+    }>({
+      query: (scenario) => ({
+        url: 'analytics/scenarios/config',
+        method: 'POST',
+        body: scenario,
+      }),
+      invalidatesTags: ['ScenarioModeling'],
+    }),
+
+    // Correlation Analysis
+    getCorrelationMatrix: builder.query<any, {
+      portfolioId: string;
+      timeWindow?: string;
+      analysisType?: string;
+    }>({
+      query: ({ portfolioId, timeWindow = '1Y', analysisType = 'pearson' }) => ({
+        url: `analytics/correlation/${portfolioId}/matrix`,
+        params: { timeWindow, analysisType },
+      }),
+      providesTags: ['CorrelationAnalysis'],
+    }),
+
+    getHighCorrelationPairs: builder.query<any[], {
+      portfolioId: string;
+      threshold?: number;
+    }>({
+      query: ({ portfolioId, threshold = 0.7 }) => ({
+        url: `analytics/correlation/${portfolioId}/high-correlations`,
+        params: { threshold },
+      }),
+      providesTags: ['CorrelationAnalysis'],
+    }),
+
+    getRiskFactorAnalysis: builder.query<any[], { portfolioId: string }>({
+      query: ({ portfolioId }) => ({
+        url: `analytics/correlation/${portfolioId}/risk-factors`,
+      }),
+      providesTags: ['CorrelationAnalysis'],
+    }),
+
+    getDiversificationMetrics: builder.query<any, { portfolioId: string }>({
+      query: ({ portfolioId }) => ({
+        url: `analytics/correlation/${portfolioId}/diversification`,
+      }),
+      providesTags: ['CorrelationAnalysis'],
+    }),
+
+    // CLO Structuring & Optimization
+    getCLOStructure: builder.query<any, { dealId: string }>({
+      query: ({ dealId }) => ({
+        url: `analytics/structuring/${dealId}`,
+      }),
+      providesTags: ['CLOStructuring'],
+    }),
+
+    optimizeCLOStructure: builder.mutation<any, {
+      dealId: string;
+      constraints: Array<{
+        type: string;
+        minValue?: number;
+        maxValue?: number;
+        weight: number;
+      }>;
+      objectives: Record<string, number>;
+    }>({
+      query: (params) => ({
+        url: 'analytics/structuring/optimize',
+        method: 'POST',
+        body: params,
+      }),
+      invalidatesTags: ['CLOStructuring'],
+    }),
+
+    validateStructuringConstraints: builder.mutation<any, {
+      dealId: string;
+      trancheStructure: Array<{
+        name: string;
+        size: number;
+        coupon: number;
+        rating: string;
+      }>;
+    }>({
+      query: (params) => ({
+        url: 'analytics/structuring/validate',
+        method: 'POST',
+        body: params,
+      }),
+    }),
+
+    updateTrancheStructure: builder.mutation<any, {
+      dealId: string;
+      tranches: Array<{
+        id: string;
+        name: string;
+        size: number;
+        coupon: number;
+        spread: number;
+        rating: string;
+      }>;
+    }>({
+      query: ({ dealId, tranches }) => ({
+        url: `analytics/structuring/${dealId}/tranches`,
+        method: 'PUT',
+        body: { tranches },
+      }),
+      invalidatesTags: ['CLOStructuring'],
+    }),
+
+    // Advanced Risk Analytics
+    getVaRAnalysis: builder.query<any, {
+      portfolioId: string;
+      confidenceLevel?: number;
+      timeHorizon?: number;
+    }>({
+      query: ({ portfolioId, confidenceLevel = 95, timeHorizon = 1 }) => ({
+        url: `analytics/risk/${portfolioId}/var`,
+        params: { confidenceLevel, timeHorizon },
+      }),
+      providesTags: ['RiskAnalytics'],
+    }),
+
+    getBacktestResults: builder.query<any[], {
+      portfolioId: string;
+      modelType: string;
+      period?: string;
+    }>({
+      query: ({ portfolioId, modelType, period = '1Y' }) => ({
+        url: `analytics/backtest/${portfolioId}`,
+        params: { modelType, period },
+      }),
+      providesTags: ['ModelValidation'],
+    }),
+
+    runModelValidation: builder.mutation<any, {
+      portfolioId: string;
+      modelType: string;
+      validationPeriod: string;
+      parameters: Record<string, any>;
+    }>({
+      query: (params) => ({
+        url: 'analytics/validation/run',
+        method: 'POST',
+        body: params,
+      }),
+      invalidatesTags: ['ModelValidation'],
+    }),
+
+    // Export functionality for analysts
+    exportWaterfallAnalysis: builder.mutation<any, {
+      portfolioId: string;
+      format?: 'pdf' | 'xlsx';
+    }>({
+      query: ({ portfolioId, format = 'pdf' }) => ({
+        url: `analytics/waterfall/${portfolioId}/export`,
+        method: 'POST',
+        body: { format },
+      }),
+    }),
+
+    exportCorrelationMatrix: builder.mutation<any, {
+      portfolioId: string;
+      format?: 'csv' | 'xlsx';
+    }>({
+      query: ({ portfolioId, format = 'xlsx' }) => ({
+        url: `analytics/correlation/${portfolioId}/export`,
+        method: 'POST',
+        body: { format },
+      }),
+    }),
+
+    exportScenarioResults: builder.mutation<any, {
+      portfolioId: string;
+      scenarioIds: string[];
+      format?: 'pdf' | 'xlsx';
+    }>({
+      query: ({ portfolioId, scenarioIds, format = 'pdf' }) => ({
+        url: `analytics/scenarios/${portfolioId}/export`,
+        method: 'POST',
+        body: { scenarioIds, format },
+      }),
+    }),
   }),
 });
 
@@ -870,6 +1135,41 @@ export const {
   // Export hooks
   useExportPortfolioAssetsMutation,
   useExportPerformanceReportMutation,
+  
+  // === FINANCIAL ANALYST HOOKS ===
+  
+  // Waterfall analysis hooks
+  useGetWaterfallAnalysisQuery,
+  useRunWaterfallCalculationMutation,
+  useGetWaterfallScenariosQuery,
+  
+  // Scenario modeling hooks
+  useGetScenarioAnalysisQuery,
+  useRunMonteCarloSimulationMutation,
+  useRunStressTestMutation,
+  useSaveScenarioConfigMutation,
+  
+  // Correlation analysis hooks
+  useGetCorrelationMatrixQuery,
+  useGetHighCorrelationPairsQuery,
+  useGetRiskFactorAnalysisQuery,
+  useGetDiversificationMetricsQuery,
+  
+  // CLO structuring hooks
+  useGetCLOStructureQuery,
+  useOptimizeCLOStructureMutation,
+  useValidateStructuringConstraintsMutation,
+  useUpdateTrancheStructureMutation,
+  
+  // Advanced risk analytics hooks
+  useGetVaRAnalysisQuery,
+  useGetBacktestResultsQuery,
+  useRunModelValidationMutation,
+  
+  // Export hooks for analysts
+  useExportWaterfallAnalysisMutation,
+  useExportCorrelationMatrixMutation,
+  useExportScenarioResultsMutation,
 } = cloApi;
 
 // Selector helpers for complex data transformations
