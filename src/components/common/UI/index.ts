@@ -32,3 +32,5 @@ export type {
   FormSection,
   FormikWrapperProps,
 } from './FormikWrapper';
+
+export { default as CommandPalette } from './CommandPalette';
