@@ -16,10 +16,21 @@ import SystemAdminDashboard from '../pages/SystemAdminDashboard';
 import UserManagement from '../pages/UserManagement';
 import PortfolioManagerDashboard from '../pages/PortfolioManagerDashboard';
 import FinancialAnalystDashboard from '../pages/FinancialAnalystDashboard';
+import ViewerDashboard from '../pages/ViewerDashboard';
 import PortfolioList from '../components/portfolio/PortfolioList';
+import PortfolioDetail from '../components/portfolio/PortfolioDetail';
+import { useParams } from 'react-router-dom';
 import AssetManagement from '../components/portfolio/AssetManagement';
 import RiskDashboard from '../components/portfolio/RiskDashboard';
 import PerformanceTracker from '../components/portfolio/PerformanceTracker';
+import {
+  AssetDashboard,
+  AssetList,
+  AssetDetail,
+  AssetCreateForm,
+  AssetEditForm,
+  AssetAnalysis,
+} from '../components/assets';
 import { 
   WaterfallAnalysis,
   ScenarioModeling,
@@ -129,27 +140,23 @@ const SmartDashboard: React.FC = () => {
     case 'analyst':
       return <FinancialAnalystDashboard />;
     case 'viewer':
-      return <Dashboard />; // TODO: Replace with ViewerDashboard in Task 9
+      return <ViewerDashboard />;
     default:
       return <Dashboard />;
   }
 };
 
 // Portfolio management page wrappers
-const PortfolioListPage: React.FC = () => {
-  return <PortfolioList />;
-};
-
-const AssetManagementPage: React.FC = () => {
-  return <AssetManagement />;
-};
-
 const RiskDashboardPage: React.FC = () => {
   return <RiskDashboard />;
 };
 
-const PerformanceTrackerPage: React.FC = () => {
-  return <PerformanceTracker />;
+const PortfolioDetailPage: React.FC = () => {
+  const { portfolioId } = useParams<{ portfolioId: string }>();
+  if (!portfolioId) {
+    return <div>Portfolio ID not found</div>;
+  }
+  return <PortfolioDetail portfolioId={portfolioId} />;
 };
 
 // Router configuration
@@ -199,7 +206,7 @@ const router = createBrowserRouter([
             path: 'list',
             element: (
               <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst', 'viewer']}>
-                <PortfolioListPage />
+                <PortfolioList />
               </ProtectedRoute>
             ),
           },
@@ -207,7 +214,7 @@ const router = createBrowserRouter([
             path: 'details/:portfolioId',
             element: (
               <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst', 'viewer']}>
-                <PlaceholderPage title="Portfolio Details" />
+                <PortfolioDetailPage />
               </ProtectedRoute>
             ),
           },
@@ -223,7 +230,7 @@ const router = createBrowserRouter([
             path: 'performance',
             element: (
               <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
-                <PerformanceTrackerPage />
+                <PerformanceTracker />
               </ProtectedRoute>
             ),
           },
@@ -236,7 +243,47 @@ const router = createBrowserRouter([
             index: true,
             element: (
               <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
-                <AssetManagementPage />
+                <AssetDashboard />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'list',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst', 'viewer']}>
+                <AssetList />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'create',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager']}>
+                <AssetCreateForm />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: ':assetId',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst', 'viewer']}>
+                <AssetDetail />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: ':assetId/edit',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <AssetEditForm />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: ':assetId/analysis',
+            element: (
+              <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
+                <AssetAnalysis />
               </ProtectedRoute>
             ),
           },
@@ -244,7 +291,7 @@ const router = createBrowserRouter([
             path: 'portfolio/:portfolioId',
             element: (
               <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
-                <AssetManagementPage />
+                <AssetManagement />
               </ProtectedRoute>
             ),
           },
@@ -252,7 +299,7 @@ const router = createBrowserRouter([
             path: 'analysis',
             element: (
               <ProtectedRoute requiredRoles={['system_admin', 'portfolio_manager', 'financial_analyst']}>
-                <PlaceholderPage title="Asset Analysis" />
+                <AssetDashboard />
               </ProtectedRoute>
             ),
           },

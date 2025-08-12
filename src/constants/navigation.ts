@@ -13,6 +13,7 @@ import {
   Description,
   Security,
   Insights,
+  Add,
 } from '@mui/icons-material';
 import { UserRoleType } from '../types/auth';
 
@@ -79,21 +80,35 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     label: 'Asset Management',
     path: '/assets',
     icon: AccountBalance,
-    roles: ['system_admin', 'portfolio_manager', 'financial_analyst'],
+    roles: ['system_admin', 'portfolio_manager', 'financial_analyst', 'viewer'],
     description: 'Manage individual assets and analyze performance',
     children: [
       {
-        id: 'asset-list',
-        label: 'Asset Portfolio',
-        path: '/assets/portfolio',
-        icon: TableChart,
+        id: 'asset-dashboard',
+        label: 'Asset Dashboard',
+        path: '/assets',
+        icon: Dashboard,
         roles: ['system_admin', 'portfolio_manager', 'financial_analyst'],
       },
       {
+        id: 'asset-list',
+        label: 'Asset List',
+        path: '/assets/list',
+        icon: TableChart,
+        roles: ['system_admin', 'portfolio_manager', 'financial_analyst', 'viewer'],
+      },
+      {
+        id: 'asset-create',
+        label: 'Add New Asset',
+        path: '/assets/create',
+        icon: Add,
+        roles: ['system_admin', 'portfolio_manager'],
+      },
+      {
         id: 'asset-analysis',
-        label: 'Asset Analysis',
+        label: 'Portfolio Analysis',
         path: '/assets/analysis',
-        icon: TrendingUp,
+        icon: Analytics,
         roles: ['system_admin', 'portfolio_manager', 'financial_analyst'],
       },
     ],

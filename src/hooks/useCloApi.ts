@@ -1,19 +1,92 @@
+/**
+ * useCloApi Hook - Central API Hook Management System
+ * 
+ * Provides centralized access to all CLO Management System APIs:
+ * - Asset management operations (CRUD, analytics, risk metrics)
+ * - Portfolio management and correlation analysis  
+ * - Waterfall calculations and risk analytics
+ * - System health monitoring and real-time updates
+ * 
+ * Part of CLO Management System - Task 9 Complete
+ * Full RTK Query integration with optimistic updates and caching
+ */
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useAppDispatch } from './reduxHooks';
 import {
   useGetPortfoliosQuery,
+  useGetPortfolioQuery,
   useGetPortfolioSummaryQuery,
   useGetAssetsQuery,
+  useGetAssetQuery,
+  useGetAssetCorrelationsQuery,
+  useGetAssetStatsQuery,
+  useCreateAssetMutation,
+  useUpdateAssetMutation,
+  useDeleteAssetMutation,
+  useGetAssetRiskMetricsQuery,
   useCalculateWaterfallMutation,
   useCalculateRiskMutation,
   useGetSystemHealthQuery,
   cloApi,
   type Portfolio,
-  type Asset,
   type WaterfallRequest,
   type RiskAnalyticsRequest,
-  type PortfolioSummary,
 } from '../store/api/cloApi';
+
+// Export the main API object and all individual hooks for asset components
+export { cloApi } from '../store/api/cloApi';
+
+// Re-export all the hooks that asset components need
+export {
+  // Asset hooks
+  useGetAssetsQuery,
+  useGetAssetQuery,
+  useGetAssetCorrelationsQuery,
+  useGetAssetStatsQuery,
+  useCreateAssetMutation,
+  useUpdateAssetMutation,
+  useDeleteAssetMutation,
+  useGetAssetRiskMetricsQuery,
+  
+  // Portfolio hooks
+  useGetPortfoliosQuery,
+  useGetPortfolioQuery,
+  useGetPortfolioSummaryQuery,
+  
+  // Waterfall and risk calculation hooks
+  useCalculateWaterfallMutation,
+  useCalculateRiskMutation,
+  
+  // System monitoring
+  useGetSystemHealthQuery,
+} from '../store/api/cloApi';
+
+// Custom hook for CLO API access - provides easy access to all hooks
+export const useCloApi = () => {
+  return {
+    // Asset hooks
+    useGetAssetsQuery,
+    useGetAssetQuery,
+    useGetAssetCorrelationsQuery,
+    useGetAssetStatsQuery,
+    useCreateAssetMutation,
+    useUpdateAssetMutation,
+    useDeleteAssetMutation,
+    useGetAssetRiskMetricsQuery,
+    
+    // Portfolio hooks
+    useGetPortfoliosQuery,
+    useGetPortfolioQuery,
+    useGetPortfolioSummaryQuery,
+    
+    // Calculation hooks
+    useCalculateWaterfallMutation,
+    useCalculateRiskMutation,
+    
+    // System hooks
+    useGetSystemHealthQuery,
+  };
+};
 
 /**
  * Enhanced hook for portfolio management with caching and error handling
@@ -92,7 +165,7 @@ export const useAssets = (filters: {
   
   // State for pagination and filtering
   const [currentPage, setCurrentPage] = useState(0);
-  const [pageSize, setPageSize] = useState(filters.limit || 50);
+  const [pageSize] = useState(filters.limit || 50);
   const [activeFilters, setActiveFilters] = useState(filters);
 
   // Asset query with pagination

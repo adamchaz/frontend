@@ -72,16 +72,20 @@ export interface Asset {
   id: string;
   cusip: string;
   isin?: string;
-  asset_name: string;
+  asset_name?: string;
   asset_description?: string;
   asset_type: string;
   current_balance?: number;
   original_balance?: number;
+  par_amount?: number;
   current_price?: number;
+  purchase_price?: number;
+  purchase_date?: string;
   coupon_rate?: number;
+  spread?: number;
   maturity_date?: string;
   final_maturity?: string;
-  current_rating: string;
+  current_rating?: string;
   rating?: string;
   sector?: string;
   industry?: string;
@@ -90,14 +94,29 @@ export interface Asset {
   days_to_maturity?: number;
   yield_to_maturity?: number;
   duration?: number;
+  convexity?: number;
+  default_probability?: number;
+  recovery_rate?: number;
+  lgd?: number;
+  ead?: number;
+  performance_1d?: number;
+  performance_30d?: number;
+  performance_ytd?: number;
+  status: 'active' | 'inactive' | 'matured' | 'defaulted';
+  last_updated?: string;
   created_at: string;
   updated_at: string;
 }
 
 export interface AssetCorrelation {
+  assetId: string;
   asset_id_1: string;
   asset_id_2: string;
+  cusip: string;
+  issuer: string;
   correlation: number;
+  pValue: number;
+  significance: 'high' | 'medium' | 'low' | 'none';
   last_updated: string;
 }
 
@@ -106,6 +125,24 @@ export interface AssetStats {
   by_type: Record<string, number>;
   by_rating: Record<string, number>;
   correlations_available: number;
+}
+
+export interface AssetRiskMetrics {
+  asset_id: string;
+  var_95: number;
+  var_99: number;
+  expected_shortfall: number;
+  portfolio_contribution: number;
+  marginal_var: number;
+  component_var: number;
+  concentration_risk: number;
+  stress_test_results: {
+    recession_scenario: number;
+    rating_downgrade: number;
+    interest_rate_shock: number;
+    credit_spread: number;
+  };
+  calculated_at: string;
 }
 
 export interface ApiResponse<T> {
@@ -417,24 +454,25 @@ export const cloApi = createApi({
       sector?: string;
       industry?: string;
       deal_id?: string;
+      portfolio_id?: string;
       search?: string;
     }>({
-      query: ({ skip = 0, limit = 100, asset_type, rating, sector, industry, deal_id, search }) => ({
+      query: ({ skip = 0, limit = 100, asset_type, rating, sector, industry, deal_id, portfolio_id, search }) => ({
         url: 'assets',
-        params: { skip, limit, asset_type, rating, sector, industry, deal_id, search },
+        params: { skip, limit, asset_type, rating, sector, industry, deal_id, portfolio_id, search },
       }),
       providesTags: ['Asset'],
     }),
 
-    getAsset: builder.query<Asset, string>({
+    getAsset: builder.query<ApiResponse<Asset>, string>({
       query: (assetId) => `assets/${assetId}`,
       providesTags: (result, error, id) => [{ type: 'Asset', id }],
     }),
 
-    getAssetCorrelations: builder.query<AssetCorrelation[], { assetId: string; limit?: number; threshold?: number }>({
-      query: ({ assetId, limit = 50, threshold }) => ({
+    getAssetCorrelations: builder.query<ApiResponse<AssetCorrelation[]>, { assetId: string; limit?: number; threshold?: number; period?: string }>({
+      query: ({ assetId, limit = 50, threshold, period }) => ({
         url: `assets/${assetId}/correlations`,
-        params: { limit, threshold },
+        params: { limit, threshold, period },
       }),
       providesTags: ['Correlation'],
     }),
@@ -442,6 +480,52 @@ export const cloApi = createApi({
     getAssetStats: builder.query<AssetStats, void>({
       query: () => 'assets/stats/summary',
       providesTags: ['Asset', 'Analytics'],
+    }),
+
+    // Asset management mutations
+    createAsset: builder.mutation<ApiResponse<Asset>, Partial<Asset>>({
+      query: (assetData) => ({
+        url: 'assets',
+        method: 'POST',
+        body: assetData,
+      }),
+      invalidatesTags: ['Asset', 'Analytics'],
+    }),
+
+    updateAsset: builder.mutation<ApiResponse<Asset>, { id: string; updates: Partial<Asset> }>({
+      query: ({ id, updates }) => ({
+        url: `assets/${id}`,
+        method: 'PUT',
+        body: updates,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: 'Asset', id },
+        'Asset',
+        'Analytics',
+      ],
+    }),
+
+    deleteAsset: builder.mutation<ApiResponse<void>, string>({
+      query: (id) => ({
+        url: `assets/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (result, error, id) => [
+        { type: 'Asset', id },
+        'Asset',
+        'Analytics',
+      ],
+    }),
+
+    getAssetRiskMetrics: builder.query<ApiResponse<AssetRiskMetrics>, { assetId: string; horizon?: number; confidence?: number }>({
+      query: ({ assetId, horizon = 30, confidence = 95 }) => ({
+        url: `assets/${assetId}/risk-metrics`,
+        params: { horizon, confidence },
+      }),
+      providesTags: (result, error, { assetId }) => [
+        { type: 'Asset', id: assetId },
+        'Risk',
+      ],
     }),
 
     // Portfolio endpoints
@@ -1076,6 +1160,10 @@ export const {
   useGetAssetQuery,
   useGetAssetCorrelationsQuery,
   useGetAssetStatsQuery,
+  useCreateAssetMutation,
+  useUpdateAssetMutation,
+  useDeleteAssetMutation,
+  useGetAssetRiskMetricsQuery,
   
   // Waterfall calculation hooks
   useCalculateWaterfallMutation,

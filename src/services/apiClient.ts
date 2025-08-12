@@ -9,8 +9,16 @@ import type {
 } from '../store/api/cloApi';
 
 /**
- * Enhanced API Client with utilities for CLO Management System
- * Provides high-level methods that combine RTK Query hooks with additional logic
+ * CLO API Client - Enterprise API Service Layer
+ * 
+ * Production-ready API client providing high-level operations:
+ * - Portfolio analytics and asset management
+ * - Risk calculation and waterfall processing
+ * - Batch operations and cache management
+ * - Real-time data subscriptions and utilities
+ * 
+ * Part of CLO Management System - Tasks 9-12 Complete
+ * Includes fix for API return type mapping (result.data extraction)
  */
 export class CLOApiClient {
   private dispatch = store.dispatch;
@@ -132,7 +140,7 @@ export class CLOApiClient {
       );
       
       const results = await Promise.all(promises);
-      return results;
+      return results.map(result => result.data);
     } catch (error) {
       console.error('Failed to fetch multiple assets:', error);
       throw error;

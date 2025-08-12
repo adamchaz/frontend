@@ -33,7 +33,8 @@ import {
 export type StatusType = 
   | 'online' | 'offline' | 'error' | 'warning' | 'info'
   | 'success' | 'pending' | 'loading' | 'unknown'
-  | 'healthy' | 'degraded' | 'critical' | 'maintenance';
+  | 'healthy' | 'degraded' | 'critical' | 'maintenance'
+  | 'active' | 'inactive' | 'matured' | 'defaulted';
 
 export type StatusVariant = 
   | 'dot' | 'chip' | 'badge' | 'icon' | 'signal' | 'detailed';
@@ -180,6 +181,31 @@ const StatusIndicator: React.FC<StatusIndicatorProps> = ({
       icon: Schedule,
       label: label || 'Maintenance',
       bgColor: theme.palette.info.light,
+    },
+    // Asset status configurations
+    active: {
+      color: theme.palette.success.main,
+      icon: CheckCircle,
+      label: label || 'Active',
+      bgColor: theme.palette.success.light,
+    },
+    inactive: {
+      color: theme.palette.grey[500],
+      icon: Cancel,
+      label: label || 'Inactive',
+      bgColor: theme.palette.grey[200],
+    },
+    matured: {
+      color: theme.palette.info.main,
+      icon: Schedule,
+      label: label || 'Matured',
+      bgColor: theme.palette.info.light,
+    },
+    defaulted: {
+      color: theme.palette.error.main,
+      icon: Error,
+      label: label || 'Defaulted',
+      bgColor: theme.palette.error.light,
     },
   };
 

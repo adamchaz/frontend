@@ -10,7 +10,6 @@ import {
   Chip,
   Alert,
   LinearProgress,
-  useTheme,
   Breadcrumbs,
   Link,
   Paper,
@@ -20,7 +19,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Divider,
   Tabs,
   Tab,
   List,
@@ -34,15 +32,11 @@ import {
   DialogActions,
 } from '@mui/material';
 import {
-  ArrowBack,
   Edit,
   Delete,
   GetApp,
   Refresh,
-  Assessment,
   Security,
-  TrendingUp,
-  TrendingDown,
   AccountBalance,
   Warning,
   CheckCircle,
@@ -57,7 +51,6 @@ import {
   useGetPortfolioQuery,
   useGetPortfolioSummaryQuery,
   Portfolio,
-  PortfolioSummary,
 } from '../../store/api/cloApi';
 
 interface PortfolioDetailProps {
@@ -93,7 +86,6 @@ const PortfolioDetail: React.FC<PortfolioDetailProps> = ({
   onEdit,
   onDelete,
 }) => {
-  const theme = useTheme();
   const [currentTab, setCurrentTab] = useState(0);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
