@@ -1,3 +1,14 @@
+/**
+ * TopBar Component - Enhanced with Real-time Integration
+ * 
+ * Main application navigation bar with integrated real-time features:
+ * - Live WebSocket connection status indicator
+ * - Real-time notifications and alerts system
+ * - User profile management and theme controls
+ * - Breadcrumb navigation with dynamic updates
+ * 
+ * Part of CLO Management System - TASK 12: Real-time Data and WebSocket Integration
+ */
 import React, { useState } from 'react';
 import {
   AppBar,
@@ -33,6 +44,10 @@ import { useAuth } from '../../../hooks/useAuth';
 import { useAppSelector, useAppDispatch } from '../../../hooks/reduxHooks';
 import { toggleTheme } from '../../../store/slices/uiSlice';
 import { getBreadcrumbs } from '../../../constants/navigation';
+import { 
+  ConnectionStatusIndicator,
+  RealTimeNotifications,
+} from '../RealTime';
 
 interface TopBarProps {
   onMenuClick: () => void;
@@ -48,7 +63,6 @@ const TopBar: React.FC<TopBarProps> = ({ onMenuClick, sidebarOpen }) => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [notificationAnchor, setNotificationAnchor] = useState<null | HTMLElement>(null);
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -56,14 +70,6 @@ const TopBar: React.FC<TopBarProps> = ({ onMenuClick, sidebarOpen }) => {
 
   const handleProfileMenuClose = () => {
     setAnchorEl(null);
-  };
-
-  const handleNotificationClick = (event: React.MouseEvent<HTMLElement>) => {
-    setNotificationAnchor(event.currentTarget);
-  };
-
-  const handleNotificationClose = () => {
-    setNotificationAnchor(null);
   };
 
   const handleLogout = async () => {
@@ -179,18 +185,11 @@ const TopBar: React.FC<TopBarProps> = ({ onMenuClick, sidebarOpen }) => {
           </IconButton>
         </Tooltip>
 
-        {/* Notifications */}
-        <Tooltip title="Notifications">
-          <IconButton
-            color="inherit"
-            onClick={handleNotificationClick}
-            sx={{ mx: 1 }}
-          >
-            <Badge badgeContent={3} color="error">
-              <Notifications />
-            </Badge>
-          </IconButton>
-        </Tooltip>
+        {/* Real-time Connection Status */}
+        <ConnectionStatusIndicator variant="icon" size="medium" />
+
+        {/* Real-time Notifications */}
+        <RealTimeNotifications maxVisible={5} autoHideDelay={5000} />
 
         {/* User Profile */}
         <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
@@ -282,59 +281,6 @@ const TopBar: React.FC<TopBarProps> = ({ onMenuClick, sidebarOpen }) => {
         </MenuItem>
       </Menu>
 
-      {/* Notifications Menu */}
-      <Menu
-        anchorEl={notificationAnchor}
-        open={Boolean(notificationAnchor)}
-        onClose={handleNotificationClose}
-        PaperProps={{
-          sx: {
-            mt: 1.5,
-            minWidth: 320,
-            maxHeight: 400,
-          },
-        }}
-        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-      >
-        <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
-          <Typography variant="h6">Notifications</Typography>
-        </Box>
-        
-        <MenuItem onClick={handleNotificationClose}>
-          <ListItemText
-            primary="Portfolio Performance Alert"
-            secondary="MAG-14 CLO showing 5% decline in NAV"
-          />
-        </MenuItem>
-        
-        <MenuItem onClick={handleNotificationClose}>
-          <ListItemText
-            primary="Risk Threshold Exceeded"
-            secondary="Credit concentration limit reached"
-          />
-        </MenuItem>
-        
-        <MenuItem onClick={handleNotificationClose}>
-          <ListItemText
-            primary="System Update"
-            secondary="New analytics features available"
-          />
-        </MenuItem>
-        
-        <Divider />
-        
-        <MenuItem
-          component={RouterLink}
-          to="/notifications"
-          onClick={handleNotificationClose}
-          sx={{ justifyContent: 'center' }}
-        >
-          <Typography variant="body2" color="primary">
-            View All Notifications
-          </Typography>
-        </MenuItem>
-      </Menu>
     </AppBar>
   );
 };

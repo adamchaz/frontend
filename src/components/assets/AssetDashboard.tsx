@@ -60,8 +60,12 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { format, subDays } from 'date-fns';
 import MetricCard from '../common/UI/MetricCard';
-// import StatusIndicator from '../common/UI/StatusIndicator';
 import { useCloApi } from '../../hooks/useCloApi';
+import { 
+  useRealTime,
+  CalculationProgressTracker,
+  ConnectionStatusIndicator,
+} from '../common/RealTime';
 
 // Fix for Grid item prop typing
 const GridItem = Grid as any;
@@ -127,6 +131,16 @@ const AssetDashboard: React.FC = () => {
     error,
     refetch,
   } = useGetAssetsQuery({ limit: 1000 });
+
+  // Real-time data integration - TASK 12
+  const realTimeData = useRealTime('portfolio-001'); // Default portfolio ID
+  const {
+    connection,
+    portfolio: realTimePortfolio,
+    assets: realTimeAssets,
+    calculations,
+    alerts,
+  } = realTimeData;
 
   // const assets = assetsResponse?.data || [];
 
@@ -347,7 +361,17 @@ const AssetDashboard: React.FC = () => {
           </Typography>
         </Box>
         
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={2} alignItems="center">
+          {/* Real-time Connection Status */}
+          <ConnectionStatusIndicator variant="detailed" showDetails={true} />
+          
+          {/* Real-time Asset Updates Badge */}
+          <Tooltip title={`${realTimeAssets.assetUpdates.length} recent asset updates`}>
+            <Badge badgeContent={realTimeAssets.assetUpdates.length} color="primary" max={99}>
+              <ShowChart color="action" />
+            </Badge>
+          </Tooltip>
+
           <Button
             variant="outlined"
             startIcon={refreshing ? <LinearProgress sx={{ width: 20 }} /> : <Refresh />}
@@ -394,12 +418,19 @@ const AssetDashboard: React.FC = () => {
         </GridItem>
         <GridItem item xs={12} sm={6} md={3}>
           <MetricCard
-            title="YTD Performance"
-            value={formatPercentage(mockPerformance.portfolioYTD)}
+            title={
+              realTimePortfolio.portfolioData ? "YTD Performance (Live)" : "YTD Performance"
+            }
+            value={formatPercentage(realTimePortfolio.portfolioData?.riskMetrics?.var || mockPerformance.portfolioYTD)}
             variant="outlined"
             status={mockPerformance.portfolioYTD >= 0 ? 'success' : 'error'}
             icon={mockPerformance.portfolioYTD >= 0 ? <TrendingUp /> : <TrendingDown />}
-            subtitle="Portfolio return"
+            subtitle={realTimePortfolio.portfolioData ? "Portfolio return (Real-time)" : "Portfolio return"}
+            trend={{
+              value: mockPerformance.portfolioYTD,
+              isPositive: mockPerformance.portfolioYTD >= 0,
+              period: realTimePortfolio.portfolioData ? 'Live' : 'YTD',
+            }}
           />
         </GridItem>
         <GridItem item xs={12} sm={6} md={3}>
@@ -413,6 +444,17 @@ const AssetDashboard: React.FC = () => {
           />
         </GridItem>
       </Grid>
+
+      {/* Real-time Calculation Progress - TASK 12 */}
+      {calculations.getActiveCalculations().length > 0 && (
+        <Box sx={{ mb: 4 }}>
+          <CalculationProgressTracker 
+            compact={false}
+            showCompleted={false}
+            maxVisible={3}
+          />
+        </Box>
+      )}
 
       <Grid container spacing={3}>
         {/* Quick Actions */}

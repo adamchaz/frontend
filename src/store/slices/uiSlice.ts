@@ -96,6 +96,22 @@ const uiSlice = createSlice({
     clearAllErrors: (state) => {
       state.errors = {};
     },
+
+    // Real-time notification helper - TASK 12
+    showNotification: (state, action: PayloadAction<{
+      message: string;
+      type?: NotificationSeverity;
+      autoHide?: boolean;
+    }>) => {
+      const notification: Notification = {
+        id: Date.now().toString(),
+        message: action.payload.message,
+        severity: action.payload.type || 'info',
+        timestamp: Date.now(),
+        autoHideDuration: action.payload.autoHide ? 5000 : undefined,
+      };
+      state.notifications.push(notification);
+    },
   },
 });
 
@@ -112,6 +128,7 @@ export const {
   setError,
   clearError,
   clearAllErrors,
+  showNotification,
 } = uiSlice.actions;
 
 // Selectors
