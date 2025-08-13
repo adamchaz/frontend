@@ -32,4 +32,4 @@ export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
 
 // Export pre-typed hooks
-export { useAppSelector, useAppDispatch } from '../hooks/reduxHooks';
+export { useAppSelector, useAppDispatch } from './hooks';

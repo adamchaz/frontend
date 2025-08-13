@@ -34,7 +34,8 @@ import {
   Info,
 } from '@mui/icons-material';
 import { format } from 'date-fns';
-import { useConnectionStatus } from '../../../hooks/useRealTimeData';
+import { useWebSocketConnection } from '../../../hooks/useWebSocket';
+import { websocketService } from '../../../services/websocketService';
 
 interface ConnectionStatusIndicatorProps {
   showDetails?: boolean;
@@ -47,14 +48,21 @@ const ConnectionStatusIndicator: React.FC<ConnectionStatusIndicatorProps> = ({
   size = 'medium',
   variant = 'chip',
 }) => {
-  const {
-    status,
-    lastConnected,
-    reconnectAttempts,
-    connect,
-    disconnect,
-    isConnected,
-  } = useConnectionStatus();
+  const { status, subscriptions } = useWebSocketConnection();
+  const [lastConnected, setLastConnected] = React.useState<Date | null>(null);
+  const [reconnectAttempts, setReconnectAttempts] = React.useState(0);
+  
+  const isConnected = status === 'connected';
+  
+  // Track connection changes
+  React.useEffect(() => {
+    if (status === 'connected') {
+      setLastConnected(new Date());
+      setReconnectAttempts(0);
+    } else if (status === 'connecting') {
+      setReconnectAttempts(prev => prev + 1);
+    }
+  }, [status]);
   
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const menuOpen = Boolean(anchorEl);
@@ -67,13 +75,26 @@ const ConnectionStatusIndicator: React.FC<ConnectionStatusIndicatorProps> = ({
     setAnchorEl(null);
   };
 
-  const handleConnect = () => {
-    connect();
+  const handleConnect = async () => {
+    try {
+      await websocketService.connect();
+    } catch (error) {
+      console.error('Failed to connect:', error);
+    }
     handleClose();
   };
 
   const handleDisconnect = () => {
-    disconnect();
+    websocketService.disconnect();
+    handleClose();
+  };
+  
+  const handleReconnect = async () => {
+    try {
+      await websocketService.reconnect();
+    } catch (error) {
+      console.error('Failed to reconnect:', error);
+    }
     handleClose();
   };
 
@@ -83,11 +104,11 @@ const ConnectionStatusIndicator: React.FC<ConnectionStatusIndicatorProps> = ({
       color: 'success' as const,
       icon: <Wifi />,
       label: 'Connected',
-      description: 'Real-time updates active',
+      description: `Real-time updates active (${subscriptions.length} subscriptions)`,
     },
     connecting: {
       color: 'warning' as const,
-      icon: <Sync className="animate-spin" />,
+      icon: <Sync sx={{ animation: 'spin 2s linear infinite', '@keyframes spin': { '0%': { transform: 'rotate(0deg)' }, '100%': { transform: 'rotate(360deg)' } } }} />,
       label: 'Connecting',
       description: 'Establishing connection...',
     },
@@ -96,12 +117,6 @@ const ConnectionStatusIndicator: React.FC<ConnectionStatusIndicatorProps> = ({
       icon: <WifiOff />,
       label: 'Disconnected',
       description: 'Real-time updates inactive',
-    },
-    error: {
-      color: 'error' as const,
-      icon: <Error />,
-      label: 'Error',
-      description: 'Connection failed',
     },
   };
 
@@ -240,6 +255,26 @@ const ConnectionStatusIndicator: React.FC<ConnectionStatusIndicatorProps> = ({
           </MenuItem>
         )}
         
+        {subscriptions.length > 0 && (
+          <MenuItem disabled>
+            <ListItemText>
+              <Typography variant="caption">
+                Active subscriptions: {subscriptions.length}
+              </Typography>
+              {subscriptions.slice(0, 3).map(sub => (
+                <Typography key={sub.id} variant="caption" display="block" sx={{ pl: 1, color: 'text.disabled' }}>
+                  • {sub.channel}
+                </Typography>
+              ))}
+              {subscriptions.length > 3 && (
+                <Typography variant="caption" display="block" sx={{ pl: 1, color: 'text.disabled' }}>
+                  ... and {subscriptions.length - 3} more
+                </Typography>
+              )}
+            </ListItemText>
+          </MenuItem>
+        )}
+        
         <Divider />
         
         {!isConnected && (
@@ -248,6 +283,15 @@ const ConnectionStatusIndicator: React.FC<ConnectionStatusIndicatorProps> = ({
               <Refresh fontSize="small" />
             </ListItemIcon>
             <ListItemText>Connect</ListItemText>
+          </MenuItem>
+        )}
+        
+        {isConnected && (
+          <MenuItem onClick={handleReconnect}>
+            <ListItemIcon>
+              <Refresh fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Reconnect</ListItemText>
           </MenuItem>
         )}
         

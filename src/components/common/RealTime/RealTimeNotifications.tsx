@@ -47,7 +47,15 @@ import {
   MarkAsUnread,
 } from '@mui/icons-material';
 import { format, formatDistanceToNow } from 'date-fns';
-import { useSystemAlerts, useRealTimeAssets } from '../../../hooks/useRealTimeData';
+import { 
+  useSystemAlerts, 
+  useUserNotifications, 
+  useAssetUpdates,
+  useRiskAlerts,
+  useWebSocketConnection 
+} from '../../../hooks/useWebSocket';
+import { useAppSelector } from '../../../store/hooks';
+import { NotificationData, RiskAlertData } from '../../../store/api/newApiTypes';
 
 interface RealTimeNotificationsProps {
   maxVisible?: number;
@@ -63,46 +71,89 @@ const RealTimeNotifications: React.FC<RealTimeNotificationsProps> = ({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showToasts, setShowToasts] = useState(true);
   
-  const {
-    alerts,
-    unreadCount,
-    markAsRead,
-    markAllAsRead,
-    dismissAlert,
-    clearAll,
-    getCriticalAlerts,
-  } = useSystemAlerts();
-
-  const {
-    assetUpdates,
-    clearUpdates,
-  } = useRealTimeAssets();
-
-  // Combine alerts and asset updates for unified display
-  const allNotifications = useMemo(() => {
-    const notifications = [...alerts];
+  // Get current user info
+  const currentUser = useAppSelector(state => state.auth.user);
+  const { status: connectionStatus } = useWebSocketConnection();
+  
+  // Local state for managing notifications
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  
+  // WebSocket subscriptions
+  useSystemAlerts((alertData) => {
+    const notification = {
+      id: `system_${Date.now()}`,
+      type: alertData.severity || 'info',
+      title: alertData.title || 'System Alert',
+      message: alertData.message,
+      timestamp: new Date().toISOString(),
+      category: 'system',
+      severity: alertData.severity || 'medium',
+      read: false,
+    };
     
+    setNotifications(prev => [notification, ...prev].slice(0, 50)); // Keep last 50
+    setUnreadCount(prev => prev + 1);
+  });
+  
+  useUserNotifications(currentUser?.id || null, (notificationData: NotificationData) => {
+    const notification = {
+      id: notificationData.id,
+      type: notificationData.severity,
+      title: notificationData.title,
+      message: notificationData.message,
+      timestamp: new Date().toISOString(),
+      category: 'user',
+      severity: notificationData.severity || 'medium',
+      read: false,
+    };
+    
+    setNotifications(prev => [notification, ...prev].slice(0, 50));
+    setUnreadCount(prev => prev + 1);
+  });
+  
+  useRiskAlerts(null, (riskData: RiskAlertData) => {
+    const notification = {
+      id: `risk_${riskData.portfolio_id}_${Date.now()}`,
+      type: riskData.severity,
+      title: `Risk Alert - ${riskData.alert_type}`,
+      message: riskData.message,
+      timestamp: riskData.timestamp,
+      category: 'risk',
+      severity: riskData.severity || 'medium',
+      read: false,
+    };
+    
+    setNotifications(prev => [notification, ...prev].slice(0, 50));
+    setUnreadCount(prev => prev + 1);
+  });
+  
+  useAssetUpdates((assetData) => {
     if (showAssetUpdates) {
-      const assetNotifications = assetUpdates.slice(0, 10).map(update => ({
-        id: `asset_${update.assetId}_${update.lastUpdate}`,
-        type: update.priceChange > 0 ? 'success' : update.priceChange < 0 ? 'warning' : 'info',
-        title: `${update.cusip} Price Update`,
-        message: `Price ${update.priceChange > 0 ? 'increased' : 'decreased'} by ${Math.abs(update.priceChange).toFixed(2)}% to $${update.newPrice.toFixed(2)}`,
-        timestamp: update.lastUpdate,
-        category: 'asset' as const,
-        severity: Math.abs(update.priceChange) > 10 ? 'high' : Math.abs(update.priceChange) > 5 ? 'medium' : 'low',
-        autoHide: true,
-      }));
+      const notification = {
+        id: `asset_${Date.now()}`,
+        type: 'info',
+        title: 'Asset Update',
+        message: `Asset ${assetData.cusip || 'Unknown'} has been updated`,
+        timestamp: new Date().toISOString(),
+        category: 'asset',
+        severity: 'low',
+        read: false,
+      };
       
-      notifications.push(...assetNotifications as any);
+      setNotifications(prev => [notification, ...prev].slice(0, 50));
+      setUnreadCount(prev => prev + 1);
     }
-    
+  });
+
+  // Sort notifications by timestamp
+  const allNotifications = useMemo(() => {
     return notifications.sort((a, b) => 
       new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
-  }, [alerts, assetUpdates, showAssetUpdates]);
+  }, [notifications]);
 
-  const criticalAlerts = getCriticalAlerts();
+  const criticalAlerts = notifications.filter(n => ['critical', 'high'].includes(n.severity) && !n.read);
   const hasUnread = unreadCount > 0 || criticalAlerts.length > 0;
 
   const getNotificationIcon = (type: string, category: string) => {
@@ -159,14 +210,27 @@ const RealTimeNotifications: React.FC<RealTimeNotificationsProps> = ({
     setDrawerOpen(!drawerOpen);
   };
 
+  const markAsRead = (notificationId: string) => {
+    setNotifications(prev => prev.map(n => n.id === notificationId ? { ...n, read: true } : n));
+    setUnreadCount(prev => Math.max(0, prev - 1));
+  };
+  
+  const dismissAlert = (notificationId: string) => {
+    setNotifications(prev => prev.filter(n => n.id !== notificationId));
+    const notification = notifications.find(n => n.id === notificationId);
+    if (notification && !notification.read) {
+      setUnreadCount(prev => Math.max(0, prev - 1));
+    }
+  };
+  
   const handleMarkAllRead = () => {
-    markAllAsRead();
-    clearUpdates();
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    setUnreadCount(0);
   };
 
   const handleClearAll = () => {
-    clearAll();
-    clearUpdates();
+    setNotifications([]);
+    setUnreadCount(0);
   };
 
   return (
@@ -247,9 +311,14 @@ const RealTimeNotifications: React.FC<RealTimeNotificationsProps> = ({
       >
         <Box sx={{ p: 2 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-            <Typography variant="h6">
-              Notifications ({unreadCount})
-            </Typography>
+            <Box>
+              <Typography variant="h6">
+                Notifications ({unreadCount})
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Connection: {connectionStatus}
+              </Typography>
+            </Box>
             <Box>
               <Tooltip title="Mark All Read">
                 <IconButton size="small" onClick={handleMarkAllRead}>
@@ -279,7 +348,20 @@ const RealTimeNotifications: React.FC<RealTimeNotificationsProps> = ({
             >
               Toast Alerts: {showToasts ? 'On' : 'Off'}
             </Button>
+            <Button
+              size="small"
+              variant={showAssetUpdates ? 'contained' : 'outlined'}
+              onClick={() => setShowAssetUpdates(!showAssetUpdates)}
+            >
+              Asset Updates: {showAssetUpdates ? 'On' : 'Off'}
+            </Button>
           </Box>
+          
+          {connectionStatus !== 'connected' && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              WebSocket connection is {connectionStatus}. Some notifications may be delayed.
+            </Alert>
+          )}
 
           <Divider sx={{ mb: 2 }} />
         </Box>
