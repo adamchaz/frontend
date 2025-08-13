@@ -1,37 +1,227 @@
+/**
+ * WebSocket Service for CLO Management System
+ * 
+ * Provides comprehensive real-time communication capabilities for the CLO system.
+ * This service manages WebSocket connections, subscriptions, and automatic reconnection
+ * with integration to Redux RTK Query for cache management.
+ * 
+ * Features:
+ * - Automatic connection management with JWT authentication
+ * - Subscription-based message routing with type safety
+ * - Automatic reconnection with exponential backoff
+ * - RTK Query cache invalidation for real-time data consistency
+ * - Heartbeat monitoring for connection health
+ * - Comprehensive error handling and logging
+ * 
+ * Usage:
+ * ```typescript
+ * import { websocketService } from './websocketService';
+ * 
+ * // Connect to WebSocket
+ * await websocketService.connect();
+ * 
+ * // Subscribe to portfolio updates
+ * const subscriptionId = websocketService.subscribeToPortfolio('DEAL001', (data) => {
+ *   console.log('Portfolio update:', data);
+ * });
+ * 
+ * // Unsubscribe when done
+ * websocketService.unsubscribe(subscriptionId);
+ * ```
+ * 
+ * @author CLO System Development Team
+ * @version 2.1.0
+ * @since 2024-08-13
+ */
+
 import { store } from '../store';
 import { cloApi } from '../store/api/cloApi';
 import { authService } from './auth';
 
+/**
+ * WebSocket message interface defining the structure of all real-time messages
+ * Supports 15+ different message types for comprehensive system coverage
+ */
 export interface WebSocketMessage {
-  type: 'portfolio_update' | 'calculation_complete' | 'system_alert' | 'asset_update' | 'pong';
+  /** Message type identifier for routing and handling */
+  type: 'portfolio_update' | 'calculation_complete' | 'calculation_progress' | 'system_alert' | 'asset_update' | 'notification' | 'document_update' | 'document_upload' | 'report_update' | 'report_generated' | 'risk_alert' | 'user_activity' | 'market_update' | 'price_update' | 'pong';
+  /** Message payload containing actual data */
   payload: any;
+  /** ISO timestamp of when message was sent */
   timestamp: string;
-}
-
-export interface WebSocketSubscription {
-  id: string;
-  channel: string;
-  callback: (message: WebSocketMessage) => void;
+  /** Optional data field for compatibility with useRealTimeData hook */
+  data?: any;
 }
 
 /**
+ * WebSocket subscription interface for managing active connections
+ */
+export interface WebSocketSubscription {
+  /** Unique subscription identifier */
+  id: string;
+  /** Channel name for message routing */
+  channel: string;
+  /** Callback function to handle received messages */
+  callback: (message: WebSocketMessage) => void;
+}
+
+// =============================================================================
+// PAYLOAD TYPE DEFINITIONS
+// =============================================================================
+
+/**
+ * Portfolio update payload for real-time portfolio changes
+ * Used for: portfolio_update messages
+ */
+export interface PortfolioUpdatePayload {
+  /** Unique portfolio identifier */
+  portfolioId: string;
+  /** Associated CLO deal identifier */
+  dealId: string;
+  /** Type of portfolio update */
+  updateType: 'value_change' | 'position_change' | 'risk_update' | 'performance_update';
+  /** Update-specific data */
+  data: any;
+}
+
+/**
+ * Document update payload for file management notifications
+ * Used for: document_update, document_upload messages
+ */
+export interface DocumentUpdatePayload {
+  /** Unique document identifier */
+  documentId: string;
+  /** Document filename */
+  filename: string;
+  /** Type of document operation */
+  updateType: 'uploaded' | 'deleted' | 'modified' | 'shared';
+  /** User who performed the action */
+  userId: string;
+  /** Document-specific metadata */
+  data: any;
+}
+
+/**
+ * Report generation payload for report lifecycle tracking
+ * Used for: report_update, report_generated messages
+ */
+export interface ReportUpdatePayload {
+  /** Unique report identifier */
+  reportId: string;
+  /** Report category/type */
+  reportType: string;
+  /** Current generation status */
+  status: 'generating' | 'completed' | 'failed' | 'cancelled';
+  /** Generation progress percentage (0-100) */
+  progress?: number;
+  /** Report-specific data and metadata */
+  data: any;
+}
+
+/**
+ * User activity payload for admin monitoring
+ * Used for: user_activity messages
+ */
+export interface UserActivityPayload {
+  /** User performing the action */
+  userId: string;
+  /** Action performed (login, logout, create, update, delete, etc.) */
+  action: string;
+  /** Type of resource affected */
+  resourceType: string;
+  /** Optional specific resource identifier */
+  resourceId?: string;
+  /** ISO timestamp of the activity */
+  timestamp: string;
+  /** Additional activity metadata */
+  metadata: any;
+}
+
+// =============================================================================
+// WEBSOCKET SERVICE CLASS
+// =============================================================================
+
+/**
  * WebSocket service for real-time CLO system updates
- * Handles connection management, subscriptions, and automatic reconnection
+ * 
+ * Enterprise-grade WebSocket client with the following capabilities:
+ * - JWT-based authentication with automatic token refresh
+ * - Subscription management with unique channel routing
+ * - Automatic reconnection with exponential backoff (up to 5 attempts)
+ * - Heartbeat monitoring (30-second intervals)
+ * - RTK Query cache integration for real-time data consistency
+ * - Type-safe message handling with comprehensive error logging
+ * 
+ * Connection States:
+ * - 'connecting': Initial connection attempt in progress
+ * - 'connected': WebSocket successfully connected and authenticated
+ * - 'disconnected': Not connected (initial state or after disconnect)
+ * 
+ * @example
+ * ```typescript
+ * // Initialize connection
+ * await websocketService.connect();
+ * 
+ * // Subscribe to specific events
+ * const portfolioSub = websocketService.subscribeToPortfolio('DEAL001', 
+ *   (data) => console.log('Portfolio update:', data)
+ * );
+ * 
+ * // Check connection status
+ * console.log(websocketService.getConnectionStatus()); // 'connected'
+ * 
+ * // Cleanup
+ * websocketService.unsubscribe(portfolioSub);
+ * ```
  */
 class WebSocketService {
+  /** Active WebSocket connection instance */
   private ws: WebSocket | null = null;
+  
+  /** Map of active subscriptions indexed by subscription ID */
   private subscriptions = new Map<string, WebSocketSubscription>();
+  
+  /** Current number of reconnection attempts */
   private reconnectAttempts = 0;
+  
+  /** Maximum allowed reconnection attempts */
   private maxReconnectAttempts = 5;
-  private reconnectDelay = 1000; // Start with 1 second
+  
+  /** Initial reconnection delay in milliseconds (uses exponential backoff) */
+  private reconnectDelay = 1000;
+  
+  /** Heartbeat interval timer for connection health monitoring */
   private heartbeatInterval: NodeJS.Timeout | null = null;
+  
+  /** Connection state flag */
   private isConnected = false;
+  
+  /** Connection attempt state flag */
   private isConnecting = false;
   
+  /** WebSocket server URL with fallback to localhost */
   private readonly wsUrl = process.env.REACT_APP_WS_URL || 'ws://localhost:8000/ws';
 
   /**
-   * Initialize WebSocket connection
+   * Initialize WebSocket connection with JWT authentication
+   * 
+   * Establishes a secure WebSocket connection to the CLO backend server
+   * with automatic token-based authentication. Supports connection timeout
+   * and proper error handling.
+   * 
+   * @throws {Error} When no authentication token is available
+   * @throws {Error} When connection timeout occurs (10 seconds)
+   * @throws {Error} When WebSocket connection fails
+   * 
+   * @example
+   * ```typescript
+   * try {
+   *   await websocketService.connect();
+   *   console.log('Connected successfully');
+   * } catch (error) {
+   *   console.error('Connection failed:', error);
+   * }
+   * ```
    */
   async connect(): Promise<void> {
     if (this.isConnected || this.isConnecting) {
@@ -207,6 +397,149 @@ class WebSocketService {
         );
       }
     });
+  }
+
+  /**
+   * Subscribe to user notifications
+   */
+  subscribeToNotifications(userId?: string, callback?: (data: any) => void): string {
+    const channel = userId ? `notifications:${userId}` : 'notifications:global';
+    return this.subscribe(channel, (message) => {
+      if (message.type === 'notification' || message.type === 'system_alert') {
+        if (callback) {
+          callback(message.payload);
+        }
+        // Optionally invalidate relevant cache
+        store.dispatch(
+          cloApi.util.invalidateTags(['SystemHealth'])
+        );
+      }
+    });
+  }
+
+  /**
+   * Subscribe to calculation progress updates
+   */
+  subscribeToCalculationProgress(calculationId: string, callback: (data: any) => void): string {
+    return this.subscribe(`calculations:progress:${calculationId}`, (message) => {
+      if (message.type === 'calculation_complete' || message.type === 'calculation_progress') {
+        callback(message.payload);
+        // Invalidate calculation cache
+        store.dispatch(
+          cloApi.util.invalidateTags(['Calculation', 'Analytics'])
+        );
+      }
+    });
+  }
+
+  /**
+   * Subscribe to document updates
+   */
+  subscribeToDocuments(callback: (data: any) => void): string {
+    return this.subscribe('documents:updates', (message) => {
+      if (message.type === 'document_update' || message.type === 'document_upload') {
+        callback(message.payload);
+        // Invalidate document cache
+        store.dispatch(
+          cloApi.util.invalidateTags(['Document'])
+        );
+      }
+    });
+  }
+
+  /**
+   * Subscribe to report updates
+   */
+  subscribeToReports(reportId?: string, callback?: (data: any) => void): string {
+    const channel = reportId ? `reports:${reportId}` : 'reports:updates';
+    return this.subscribe(channel, (message) => {
+      if (message.type === 'report_update' || message.type === 'report_generated') {
+        if (callback) {
+          callback(message.payload);
+        }
+        // Invalidate report cache
+        store.dispatch(
+          cloApi.util.invalidateTags(['Report'])
+        );
+      }
+    });
+  }
+
+  /**
+   * Subscribe to risk alerts
+   */
+  subscribeToRiskAlerts(portfolioId?: string, callback?: (data: any) => void): string {
+    const channel = portfolioId ? `risk:alerts:${portfolioId}` : 'risk:alerts:global';
+    return this.subscribe(channel, (message) => {
+      if (message.type === 'risk_alert' || message.type === 'system_alert') {
+        if (callback) {
+          callback(message.payload);
+        }
+        // Invalidate risk cache
+        store.dispatch(
+          cloApi.util.invalidateTags(['Risk', 'Alert'])
+        );
+      }
+    });
+  }
+
+  /**
+   * Subscribe to user activity updates (for admin monitoring)
+   */
+  subscribeToUserActivity(callback: (data: any) => void): string {
+    return this.subscribe('user:activity', (message) => {
+      if (message.type === 'user_activity' || message.type === 'system_alert') {
+        callback(message.payload);
+        // Invalidate user activity cache
+        store.dispatch(
+          cloApi.util.invalidateTags(['UserActivity', 'SystemHealth'])
+        );
+      }
+    });
+  }
+
+  /**
+   * Subscribe to market data updates
+   */
+  subscribeToMarketData(callback: (data: any) => void): string {
+    return this.subscribe('market:data', (message) => {
+      if (message.type === 'market_update' || message.type === 'price_update') {
+        callback(message.payload);
+        // Invalidate market data cache
+        store.dispatch(
+          cloApi.util.invalidateTags(['MarketData', 'Price'])
+        );
+      }
+    });
+  }
+
+  /**
+   * Get active subscriptions
+   */
+  getActiveSubscriptions(): { id: string; channel: string }[] {
+    return Array.from(this.subscriptions.values()).map(sub => ({
+      id: sub.id,
+      channel: sub.channel
+    }));
+  }
+
+  /**
+   * Manually trigger reconnection
+   */
+  async reconnect(): Promise<void> {
+    if (this.isConnected) {
+      this.disconnect();
+    }
+    
+    // Reset reconnection attempts
+    this.reconnectAttempts = 0;
+    
+    try {
+      await this.connect();
+    } catch (error) {
+      console.error('Manual reconnection failed:', error);
+      throw error;
+    }
   }
 
   /**

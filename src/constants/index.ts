@@ -1,6 +1,6 @@
 // Application constants
 
-export const API_BASE_URL = process.env.REACT_APP_API_URL || '/api/v1';
+export const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 export const WS_BASE_URL = process.env.REACT_APP_WS_URL || 'ws://localhost:8000';
 
 // Local storage keys
@@ -46,10 +46,10 @@ export const ROUTES = {
 // API endpoints
 export const API_ENDPOINTS = {
   AUTH: {
-    LOGIN: '/auth/login',
-    LOGOUT: '/auth/logout',
-    REFRESH: '/auth/refresh',
-    ME: '/auth/me',
+    LOGIN: '/api/v1/auth/login',
+    LOGOUT: '/api/v1/auth/logout',
+    REFRESH: '/api/v1/auth/refresh',
+    ME: '/api/v1/auth/me',
   },
   PORTFOLIOS: {
     LIST: '/portfolios',

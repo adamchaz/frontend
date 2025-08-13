@@ -103,16 +103,19 @@ const Dashboard: React.FC = () => {
   const theme = useTheme();
 
   const getWelcomeMessage = () => {
-    const role = user?.roles[0]?.name;
+    const role = user?.roles?.[0]?.name || (user as any)?.role || 'viewer';
     const timeOfDay = new Date().getHours();
     const greeting = timeOfDay < 12 ? 'Good morning' : timeOfDay < 18 ? 'Good afternoon' : 'Good evening';
     
     switch (role) {
       case 'system_admin':
+      case 'admin':
         return `${greeting}! System overview and user activity at a glance.`;
       case 'portfolio_manager':
+      case 'manager':
         return `${greeting}! Here's your portfolio performance and risk overview.`;
       case 'financial_analyst':
+      case 'analyst':
         return `${greeting}! Analytics and market insights are ready for review.`;
       case 'viewer':
         return `${greeting}! View the latest portfolio summaries and reports.`;
@@ -122,10 +125,11 @@ const Dashboard: React.FC = () => {
   };
 
   const getRoleSpecificMetrics = () => {
-    const role = user?.roles[0]?.name;
+    const role = user?.roles?.[0]?.name || (user as any)?.role || 'viewer';
     
     switch (role) {
       case 'system_admin':
+      case 'admin':
         return [
           {
             title: 'Active Users',
@@ -158,6 +162,7 @@ const Dashboard: React.FC = () => {
         ];
       
       case 'portfolio_manager':
+      case 'manager':
         return [
           {
             title: 'Total AUM',
@@ -190,6 +195,7 @@ const Dashboard: React.FC = () => {
         ];
       
       case 'financial_analyst':
+      case 'analyst':
         return [
           {
             title: 'Analysis Queue',
@@ -269,7 +275,7 @@ const Dashboard: React.FC = () => {
             mb: 1,
           }}
         >
-          Welcome back, {user?.firstName}!
+          Welcome back, {user?.firstName || (user as any)?.full_name?.split(' ')[0] || 'User'}!
         </Typography>
         <Typography
           variant="body1"
@@ -296,7 +302,7 @@ const Dashboard: React.FC = () => {
       {/* Key Metrics Grid */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
         {getRoleSpecificMetrics().map((metric, index) => (
-          <Grid {...({ item: true } as any)} xs={12} sm={6} md={3} key={index}>
+          <Grid item xs={12} sm={6} md={3} key={index}>
             <MetricCard {...metric} />
           </Grid>
         ))}
@@ -304,7 +310,7 @@ const Dashboard: React.FC = () => {
 
       {/* Quick Actions or Charts Area */}
       <Grid container spacing={3}>
-        <Grid {...({ item: true } as any)} xs={12} lg={8}>
+        <Grid item xs={12} lg={8}>
           <Paper
             sx={{
               p: 3,
@@ -330,7 +336,7 @@ const Dashboard: React.FC = () => {
           </Paper>
         </Grid>
         
-        <Grid {...({ item: true } as any)} xs={12} lg={4}>
+        <Grid item xs={12} lg={4}>
           <Paper
             sx={{
               p: 3,
