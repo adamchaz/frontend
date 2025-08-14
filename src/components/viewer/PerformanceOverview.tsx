@@ -4,7 +4,6 @@ import {
   Card,
   CardContent,
   Typography,
-  Grid,
   Stack,
   Paper,
   Table,
@@ -158,8 +157,8 @@ const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
   return (
     <Box>
       {/* Key Performance Metrics */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 4 }}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -173,9 +172,9 @@ const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -189,9 +188,9 @@ const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -205,9 +204,9 @@ const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -221,12 +220,12 @@ const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
-      </Grid>
+        </Box>
+      </Box>
 
       {/* Performance Chart and Risk Summary */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid {...({ item: true } as any)} xs={12} lg={8}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 4 }}>
+        <Box sx={{ flex: '2 1 400px', minWidth: 400 }}>
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
@@ -257,9 +256,9 @@ const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
               </Paper>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} lg={4}>
+        <Box sx={{ flex: '1 1 300px', minWidth: 300 }}>
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
@@ -303,12 +302,12 @@ const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
               </Stack>
             </CardContent>
           </Card>
-        </Grid>
-      </Grid>
+        </Box>
+      </Box>
 
       {/* Detailed Performance Table */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid {...({ item: true } as any)} xs={12} lg={7}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 4 }}>
+        <Box sx={{ flex: '3 1 500px', minWidth: 500 }}>
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
@@ -387,9 +386,9 @@ const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
               </TableContainer>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} lg={5}>
+        <Box sx={{ flex: '2 1 350px', minWidth: 350 }}>
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
@@ -427,8 +426,8 @@ const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
               </Stack>
             </CardContent>
           </Card>
-        </Grid>
-      </Grid>
+        </Box>
+      </Box>
 
       {/* Top Performing Portfolios */}
       <Card>

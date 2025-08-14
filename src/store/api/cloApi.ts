@@ -1701,6 +1701,7 @@ export const {
   
   // Admin user management hooks
   useGetUsersQuery,
+  useSearchUsersMutation,
   useCreateUserMutation,
   useUpdateUserMutation,
   useDeleteUserMutation,
@@ -1805,7 +1806,6 @@ export const {
   useUpdateUserEnhancedMutation,
   useDeleteUserEnhancedMutation,
   useGetUsersEnhancedQuery,
-  useSearchUsersMutation,
   useChangePasswordMutation,
   useResetPasswordMutation,
   useGetUserPermissionsQuery,

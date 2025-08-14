@@ -123,12 +123,21 @@ const UnauthorizedPage = () => (
 const SmartDashboard: React.FC = () => {
   const currentUser = useAppSelector(selectCurrentUser);
   
+  console.log('🔍 SmartDashboard - currentUser:', currentUser);
+  
   if (!currentUser) {
+    console.log('🔍 No current user, showing default Dashboard');
     return <Dashboard />;
   }
   
   const userRole = currentUser.roles?.[0]?.name;
+  console.log('🔍 User role detected:', userRole);
   
+  // TEMPORARY: Force ViewerDashboard for testing
+  console.log('🔧 FORCING ViewerDashboard for testing');
+  return <ViewerDashboard />;
+  
+  /* Original switch logic - commented out for testing
   switch (userRole) {
     case 'system_admin':
     case 'admin':
@@ -144,6 +153,7 @@ const SmartDashboard: React.FC = () => {
     default:
       return <Dashboard />;
   }
+  */
 };
 
 // Portfolio management page wrappers

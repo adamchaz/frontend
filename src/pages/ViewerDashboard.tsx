@@ -41,6 +41,7 @@ const TabPanel: React.FC<TabPanelProps> = ({ children, value, index }) => (
 );
 
 const ViewerDashboard: React.FC = () => {
+  console.log('🔍 ViewerDashboard component mounted/rendering');
   const theme = useTheme();
   const [currentTab, setCurrentTab] = useState(0);
 
@@ -54,6 +55,7 @@ const ViewerDashboard: React.FC = () => {
 
   // Handlers
   const handleTabChange = useCallback((event: React.SyntheticEvent, newValue: number) => {
+    console.log('Tab clicked:', newValue);
     setCurrentTab(newValue);
   }, []);
 
@@ -76,8 +78,36 @@ const ViewerDashboard: React.FC = () => {
     );
   }
 
+  console.log('ViewerDashboard render - currentTab:', currentTab);
+
   return (
     <Box>
+      {/* EXTREMELY VISIBLE TEST - Remove when working */}
+      <div style={{
+        position: 'fixed',
+        top: '50px',
+        right: '50px',
+        width: '300px',
+        height: '200px',
+        backgroundColor: 'red',
+        color: 'white',
+        fontSize: '24px',
+        fontWeight: 'bold',
+        zIndex: 9999,
+        padding: '20px',
+        border: '5px solid yellow'
+      }}>
+        🔧 VIEWER DASHBOARD IS RENDERING!
+        <br />
+        Current Tab: {currentTab}
+        <br />
+        <button 
+          onClick={() => setCurrentTab(1)}
+          style={{fontSize: '18px', padding: '10px'}}
+        >
+          CLICK ME TO SET TAB 1
+        </button>
+      </div>
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
         <Box>
@@ -111,8 +141,8 @@ const ViewerDashboard: React.FC = () => {
       </Box>
 
       {/* Key Summary Metrics */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 4 }}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <MetricCard
             title="Total Portfolios"
             value={summaryMetrics.totalPortfolios}
@@ -121,9 +151,9 @@ const ViewerDashboard: React.FC = () => {
             color={theme.palette.primary.main}
             trend={{ value: 0, isPositive: true, period: 'stable' }}
           />
-        </Grid>
+        </Box>
         
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <MetricCard
             title="Total AUM"
             value={`$${(summaryMetrics.totalAUM / 1000000).toFixed(1)}M`}
@@ -132,9 +162,9 @@ const ViewerDashboard: React.FC = () => {
             color={theme.palette.success.main}
             trend={{ value: 2.1, isPositive: true, period: 'vs last month' }}
           />
-        </Grid>
+        </Box>
         
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <MetricCard
             title="Avg Performance"
             value={`${summaryMetrics.avgPerformance}%`}
@@ -143,9 +173,9 @@ const ViewerDashboard: React.FC = () => {
             color={theme.palette.info.main}
             trend={{ value: 1.2, isPositive: true, period: 'vs benchmark' }}
           />
-        </Grid>
+        </Box>
         
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <MetricCard
             title="Avg Rating"
             value={summaryMetrics.avgRating}
@@ -154,8 +184,8 @@ const ViewerDashboard: React.FC = () => {
             color={theme.palette.warning.main}
             trend={{ value: 0, isPositive: true, period: 'stable' }}
           />
-        </Grid>
-      </Grid>
+        </Box>
+      </Box>
 
       {/* Information Notice */}
       <Alert severity="info" sx={{ mb: 4 }} icon={<Info />}>
@@ -167,11 +197,41 @@ const ViewerDashboard: React.FC = () => {
 
       {/* Content Tabs */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-        <Tabs value={currentTab} onChange={handleTabChange} aria-label="viewer dashboard tabs">
-          <Tab label="Portfolio Summary" />
-          <Tab label="Available Reports" />
-          <Tab label="Performance Overview" />
+        <Tabs 
+          value={currentTab} 
+          onChange={handleTabChange} 
+          aria-label="viewer dashboard tabs"
+          variant="scrollable"
+          scrollButtons="auto"
+        >
+          <Tab 
+            label="Portfolio Summary" 
+            onClick={() => console.log('Portfolio Summary clicked')}
+          />
+          <Tab 
+            label="Available Reports" 
+            onClick={() => console.log('Available Reports clicked')}
+          />
+          <Tab 
+            label="Performance Overview"
+            onClick={() => console.log('Performance Overview clicked')}
+          />
         </Tabs>
+      </Box>
+
+      {/* DEBUG: Manual test buttons */}
+      <Box sx={{ mb: 2, p: 2, border: '2px solid red' }}>
+        <h3>🔧 DEBUG CONTROLS (Remove when working)</h3>
+        <button onClick={() => {console.log('Manual button clicked'); setCurrentTab(0)}}>
+          Set Tab 0 (Portfolio)
+        </button>
+        <button onClick={() => {console.log('Manual button clicked'); setCurrentTab(1)}}>
+          Set Tab 1 (Reports) 
+        </button>
+        <button onClick={() => {console.log('Manual button clicked'); setCurrentTab(2)}}>
+          Set Tab 2 (Performance)
+        </button>
+        <p>Current tab: {currentTab}</p>
       </Box>
 
       {/* Tab Content */}

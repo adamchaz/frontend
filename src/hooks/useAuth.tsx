@@ -88,20 +88,44 @@ export const useAuth = () => {
   // Permission checking utilities
   const hasRole = useCallback((requiredRole: UserRoleType) => {
     if (!user) return false;
-    const userRoles = user.roles.map(role => role.name as UserRoleType);
-    return userRoles.includes(requiredRole);
+    
+    // Handle both frontend (roles array) and backend (single role) formats
+    if (user.roles && user.roles.length > 0) {
+      const userRoles = user.roles.map(role => role.name as UserRoleType);
+      return userRoles.includes(requiredRole);
+    }
+    
+    // Fallback to direct role property
+    const userRole = (user as any)?.role as UserRoleType;
+    return userRole === requiredRole;
   }, [user]);
 
   const hasAnyRole = useCallback((requiredRoles: UserRoleType[]) => {
     if (!user) return false;
-    const userRoles = user.roles.map(role => role.name as UserRoleType);
-    return requiredRoles.some(role => userRoles.includes(role));
+    
+    // Handle both frontend (roles array) and backend (single role) formats
+    if (user.roles && user.roles.length > 0) {
+      const userRoles = user.roles.map(role => role.name as UserRoleType);
+      return requiredRoles.some(role => userRoles.includes(role));
+    }
+    
+    // Fallback to direct role property
+    const userRole = (user as any)?.role as UserRoleType;
+    return requiredRoles.includes(userRole);
   }, [user]);
 
   const hasPermission = useCallback((permission: string) => {
     if (!user) return false;
-    const userRoles = user.roles.map(role => role.name);
-    return authService.hasPermission(userRoles, permission);
+    
+    // Handle both frontend (roles array) and backend (single role) formats
+    if (user.roles && user.roles.length > 0) {
+      const userRoles = user.roles.map(role => role.name);
+      return authService.hasPermission(userRoles, permission);
+    }
+    
+    // Fallback to direct role property
+    const userRole = (user as any)?.role;
+    return authService.hasPermission([userRole], permission);
   }, [user]);
 
   // Convenience role checks
@@ -125,19 +149,53 @@ export const useAuth = () => {
   // Get user's display name
   const getDisplayName = useCallback(() => {
     if (!user) return '';
-    return `${user.firstName} ${user.lastName}`;
+    // Handle both frontend (firstName/lastName) and backend (full_name) formats
+    if (user.firstName && user.lastName) {
+      return `${user.firstName} ${user.lastName}`;
+    }
+    if ((user as any).full_name) {
+      return (user as any).full_name;
+    }
+    return user.email || 'User';
   }, [user]);
 
   // Get user's primary role for display
   const getPrimaryRole = useCallback(() => {
-    if (!user || user.roles.length === 0) return '';
+    if (!user || !user.roles || user.roles.length === 0) {
+      // Fallback to direct role property if roles array doesn't exist
+      return (user as any)?.role || '';
+    }
     return user.roles[0].displayName || user.roles[0].name;
   }, [user]);
 
   // Get user's initials for avatar
   const getUserInitials = useCallback(() => {
-    if (!user) return '';
-    return `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase();
+    if (!user) return 'U';
+    
+    // Handle frontend format (firstName/lastName)
+    if (user.firstName && user.lastName) {
+      return `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase();
+    }
+    
+    // Handle backend format (full_name)
+    if ((user as any).full_name) {
+      const nameParts = (user as any).full_name.split(' ');
+      if (nameParts.length >= 2) {
+        return `${nameParts[0].charAt(0)}${nameParts[1].charAt(0)}`.toUpperCase();
+      }
+      return nameParts[0].charAt(0).toUpperCase();
+    }
+    
+    // Fallback to email or username
+    if (user.email) {
+      return user.email.charAt(0).toUpperCase();
+    }
+    
+    if ((user as any).username) {
+      return (user as any).username.charAt(0).toUpperCase();
+    }
+    
+    return 'U';
   }, [user]);
 
   return {

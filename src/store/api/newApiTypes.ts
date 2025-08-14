@@ -258,6 +258,10 @@ export interface UserManagement {
 export type UserRoleType = 'admin' | 'manager' | 'analyst' | 'viewer';
 export type UserStatusType = 'active' | 'inactive' | 'suspended' | 'pending_activation' | 'locked';
 
+// Aliases for backward compatibility
+export type UserRole = UserRoleType;
+export type UserStatus = UserStatusType;
+
 export interface UserCreateRequest {
   username: string;
   email: string;
@@ -275,6 +279,8 @@ export interface UserCreateRequest {
   timezone: string;
   language: string;
   send_welcome_email: boolean;
+  is_active?: boolean;
+  permissions?: string[];
 }
 
 export interface UserUpdateRequest {
@@ -323,6 +329,12 @@ export interface UserStatsResponse {
   daily_active_users: number;
   weekly_active_users: number;
   monthly_active_users: number;
+  
+  // Additional fields for activity monitoring
+  current_sessions?: number;
+  total_logins_today?: number;
+  failed_login_attempts?: number;
+  security_events?: number;
 }
 
 export interface PasswordChangeRequest {
@@ -368,6 +380,12 @@ export interface UserSessionResponse {
   user_agent: string;
   is_current: boolean;
   expires_at: string;
+  
+  // Additional fields for session monitoring
+  user_name?: string;
+  user_email?: string;
+  is_active?: boolean;
+  device_info?: string;
 }
 
 export interface UserActivityResponse {
@@ -380,6 +398,14 @@ export interface UserActivityResponse {
   ip_address?: string;
   user_agent?: string;
   details?: Record<string, any>;
+  
+  // Additional fields for activity monitoring
+  user_name?: string;
+  user_email?: string;
+  activity_type?: string;
+  description?: string;
+  device_type?: string;
+  device_info?: string;
 }
 
 export interface UserPreferencesRequest {

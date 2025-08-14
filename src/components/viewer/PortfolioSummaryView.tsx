@@ -12,7 +12,6 @@ import {
   TableRow,
   Chip,
   Stack,
-  Grid,
   LinearProgress,
   useTheme,
 } from '@mui/material';
@@ -116,8 +115,8 @@ const PortfolioSummaryView: React.FC<PortfolioSummaryViewProps> = ({
   return (
     <Box>
       {/* Summary Statistics */}
-      <Grid container spacing={3} sx={{ mb: 3 }}>
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 3 }}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -131,9 +130,9 @@ const PortfolioSummaryView: React.FC<PortfolioSummaryViewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -147,9 +146,9 @@ const PortfolioSummaryView: React.FC<PortfolioSummaryViewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -163,9 +162,9 @@ const PortfolioSummaryView: React.FC<PortfolioSummaryViewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -179,8 +178,8 @@ const PortfolioSummaryView: React.FC<PortfolioSummaryViewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
-      </Grid>
+        </Box>
+      </Box>
 
       {/* Detailed Portfolio Table */}
       <Card>

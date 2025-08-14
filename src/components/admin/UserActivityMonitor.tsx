@@ -248,8 +248,8 @@ const UserActivityMonitor: React.FC<UserActivityMonitorProps> = ({
 
       {/* Activity Statistics */}
       {userStats && (
-        <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid item xs={6} sm={3}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 3 }}>
+          <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
             <Card>
               <CardContent sx={{ textAlign: 'center' }}>
                 <Typography variant="h4" color="success.main">
@@ -260,8 +260,8 @@ const UserActivityMonitor: React.FC<UserActivityMonitorProps> = ({
                 </Typography>
               </CardContent>
             </Card>
-          </Grid>
-          <Grid item xs={6} sm={3}>
+          </Box>
+          <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
             <Card>
               <CardContent sx={{ textAlign: 'center' }}>
                 <Typography variant="h4" color="primary.main">
@@ -272,8 +272,8 @@ const UserActivityMonitor: React.FC<UserActivityMonitorProps> = ({
                 </Typography>
               </CardContent>
             </Card>
-          </Grid>
-          <Grid item xs={6} sm={3}>
+          </Box>
+          <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
             <Card>
               <CardContent sx={{ textAlign: 'center' }}>
                 <Typography variant="h4" color="warning.main">
@@ -284,8 +284,8 @@ const UserActivityMonitor: React.FC<UserActivityMonitorProps> = ({
                 </Typography>
               </CardContent>
             </Card>
-          </Grid>
-          <Grid item xs={6} sm={3}>
+          </Box>
+          <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
             <Card>
               <CardContent sx={{ textAlign: 'center' }}>
                 <Typography variant="h4" color="error.main">
@@ -296,15 +296,15 @@ const UserActivityMonitor: React.FC<UserActivityMonitorProps> = ({
                 </Typography>
               </CardContent>
             </Card>
-          </Grid>
-        </Grid>
+          </Box>
+        </Box>
       )}
 
       {/* Search and Filter */}
       <Card sx={{ mb: 3 }}>
         <CardContent>
           <Grid container spacing={3} alignItems="center">
-            <Grid item xs={12} md={6}>
+            <Grid {...({ item: true } as any)} xs={12} md={6}>
               <TextField
                 fullWidth
                 placeholder="Search activity logs..."
@@ -316,7 +316,7 @@ const UserActivityMonitor: React.FC<UserActivityMonitorProps> = ({
               />
             </Grid>
             
-            <Grid item xs={12} md={4}>
+            <Grid {...({ item: true } as any)} xs={12} md={4}>
               <FormControl fullWidth>
                 <InputLabel>Activity Type</InputLabel>
                 <Select
@@ -334,7 +334,7 @@ const UserActivityMonitor: React.FC<UserActivityMonitorProps> = ({
               </FormControl>
             </Grid>
 
-            <Grid item xs={12} md={2}>
+            <Grid {...({ item: true } as any)} xs={12} md={2}>
               <Button
                 fullWidth
                 variant="outlined"
@@ -451,7 +451,7 @@ const UserActivityMonitor: React.FC<UserActivityMonitorProps> = ({
           {/* Pagination */}
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
             <Pagination
-              count={Math.ceil((userActivityResponse?.total || 0) / pageSize)}
+              count={Math.ceil((userActivityResponse?.data?.length || 0) / pageSize)}
               page={currentPage}
               onChange={(e, page) => setCurrentPage(page)}
               color="primary"
@@ -461,9 +461,9 @@ const UserActivityMonitor: React.FC<UserActivityMonitorProps> = ({
 
         {/* Active Sessions Tab */}
         <TabPanel value={currentTab} index={1}>
-          <Grid container spacing={2}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
             {userSessions.map((session, index) => (
-              <Grid item xs={12} md={6} key={index}>
+              <Box key={index} sx={{ flex: '1 1 400px', minWidth: 400 }}>
                 <Card variant="outlined">
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
@@ -516,9 +516,9 @@ const UserActivityMonitor: React.FC<UserActivityMonitorProps> = ({
                     </Stack>
                   </CardContent>
                 </Card>
-              </Grid>
+              </Box>
             ))}
-          </Grid>
+          </Box>
         </TabPanel>
 
         {/* Security Events Tab */}

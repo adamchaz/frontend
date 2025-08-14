@@ -5,7 +5,6 @@ import {
   CardContent,
   Typography,
   Button,
-  Grid,
   Stack,
   Chip,
   Paper,
@@ -184,8 +183,8 @@ const BasicReportsView: React.FC<BasicReportsViewProps> = ({
   return (
     <Box>
       {/* Quick Stats */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 4 }}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -199,9 +198,9 @@ const BasicReportsView: React.FC<BasicReportsViewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -215,9 +214,9 @@ const BasicReportsView: React.FC<BasicReportsViewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -231,9 +230,9 @@ const BasicReportsView: React.FC<BasicReportsViewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
-        <Grid {...({ item: true } as any)} xs={12} sm={6} md={3}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -247,13 +246,13 @@ const BasicReportsView: React.FC<BasicReportsViewProps> = ({
               </Typography>
             </CardContent>
           </Card>
-        </Grid>
-      </Grid>
+        </Box>
+      </Box>
 
       {/* Reports by Category */}
-      <Grid container spacing={3}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
         {Object.entries(categoryGroups).map(([category, reports]) => (
-          <Grid {...({ item: true } as any)} xs={12} md={6} key={category}>
+          <Box key={category} sx={{ flex: '1 1 400px', minWidth: 400 }}>
             <Card>
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -327,9 +326,9 @@ const BasicReportsView: React.FC<BasicReportsViewProps> = ({
                 </List>
               </CardContent>
             </Card>
-          </Grid>
+          </Box>
         ))}
-      </Grid>
+      </Box>
 
       {/* Report Preview Dialog */}
       <Dialog 
@@ -358,8 +357,8 @@ const BasicReportsView: React.FC<BasicReportsViewProps> = ({
               
               <Divider sx={{ my: 2 }} />
               
-              <Grid container spacing={2}>
-                <Grid {...({ item: true } as any)} xs={6}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+                <Box sx={{ flex: '1 1 200px', minWidth: 150 }}>
                   <Typography variant="body2" color="text.secondary">
                     Category
                   </Typography>
@@ -369,35 +368,35 @@ const BasicReportsView: React.FC<BasicReportsViewProps> = ({
                     color={getCategoryColor(selectedReport.category) as any}
                     sx={{ textTransform: 'capitalize' }}
                   />
-                </Grid>
+                </Box>
                 
-                <Grid {...({ item: true } as any)} xs={6}>
+                <Box sx={{ flex: '1 1 200px', minWidth: 150 }}>
                   <Typography variant="body2" color="text.secondary">
                     Format
                   </Typography>
                   <Typography variant="body2" fontWeight={600}>
                     {selectedReport.format}
                   </Typography>
-                </Grid>
+                </Box>
                 
-                <Grid {...({ item: true } as any)} xs={6}>
+                <Box sx={{ flex: '1 1 200px', minWidth: 150 }}>
                   <Typography variant="body2" color="text.secondary">
                     Last Generated
                   </Typography>
                   <Typography variant="body2" fontWeight={600}>
                     {selectedReport.lastGenerated}
                   </Typography>
-                </Grid>
+                </Box>
                 
-                <Grid {...({ item: true } as any)} xs={6}>
+                <Box sx={{ flex: '1 1 200px', minWidth: 150 }}>
                   <Typography variant="body2" color="text.secondary">
                     File Size
                   </Typography>
                   <Typography variant="body2" fontWeight={600}>
                     {selectedReport.size || 'N/A'}
                   </Typography>
-                </Grid>
-              </Grid>
+                </Box>
+              </Box>
               
               <Paper 
                 sx={{ 

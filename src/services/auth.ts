@@ -1,14 +1,15 @@
 import axios from 'axios';
 import { AuthUser, LoginCredentials, RegisterData, AuthTokens } from '../types/auth';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
 export class AuthService {
   private static instance: AuthService;
   private baseURL: string;
 
   private constructor() {
-    this.baseURL = `${API_BASE_URL}/auth`;
+    this.baseURL = `${API_BASE_URL}/api/v1/auth`;
+    console.log('AuthService baseURL:', this.baseURL); // Debug log
   }
 
   static getInstance(): AuthService {
@@ -21,10 +22,17 @@ export class AuthService {
   // Login user and return tokens
   async login(credentials: LoginCredentials): Promise<{ user: AuthUser; tokens: AuthTokens }> {
     try {
-      const response = await axios.post(`${this.baseURL}/login`, credentials);
-      const { user, access_token, refresh_token } = response.data;
+      const loginUrl = `${this.baseURL}/login`;
+      console.log('Login URL:', loginUrl); // Debug log
+      console.log('Login payload:', { username: credentials.email, password: '***' }); // Debug log
       
-      const tokens = { accessToken: access_token, refreshToken: refresh_token };
+      const response = await axios.post(loginUrl, {
+        username: credentials.email, // Backend expects username, not email
+        password: credentials.password,
+      });
+      const { user, access_token } = response.data;
+      
+      const tokens = { accessToken: access_token, refreshToken: '' }; // No refresh token from backend
       
       // Store tokens in localStorage
       this.setTokens(tokens);

@@ -243,8 +243,8 @@ const UserPermissionsManager: React.FC<UserPermissionsManagerProps> = ({ userId 
 
   // API hooks
   const { data: usersResponse, isLoading: isLoadingUsers } = useGetUsersEnhancedQuery({
-    page: 1,
-    page_size: 100,
+    skip: 0,
+    limit: 100,
   });
 
   const { data: permissionsResponse, refetch: refetchPermissions } = useGetUserPermissionsQuery(
@@ -302,7 +302,7 @@ const UserPermissionsManager: React.FC<UserPermissionsManagerProps> = ({ userId 
     try {
       await updateUser({
         userId: selectedUser.user_id,
-        update: {
+        data: {
           permissions: tempPermissions,
         },
       }).unwrap();
